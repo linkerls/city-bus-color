@@ -2,7 +2,8 @@ import './style.css'
 import data from './levels.json'
 import { palette } from './models'
 import { createScene, type GameScene } from './scene'
-import { enableAudio, exportEvents, readLocal, record, sound, writeLocal } from './local'
+import { exportEvents, readLocal, record, writeLocal } from './local'
+import { setAudioPreferences, sound, unlockAudio } from './audio'
 import { columns, footprint, initialState, obstruction, outcome, prepareDispatch, rows, type Level, type State, type Vehicle } from './rules'
 
 const levels = data as Level[]
@@ -87,6 +88,10 @@ let state = initialState(level)
 let history: State[] = []
 let status = outcome(level, state)
 let muted = readLocal<boolean>('muted', false) === true
+let music = readLocal<boolean>('music-on', true)
+let effects = readLocal<boolean>('effects-on', true)
+setAudioPreferences({ muted, music, effects })
+document.addEventListener('click', unlockAudio, { capture: true })
 let reduced = readLocal('reducedMotion', matchMedia('(prefers-reduced-motion: reduce)').matches) === true
 let active: string | null = null
 let pending: string | null = null
@@ -98,14 +103,15 @@ const buttons = el('vehicles')
 function setSound(value: boolean) {
   muted = value
   writeLocal('muted', muted)
-  if (!muted) enableAudio()
+  setAudioPreferences({ muted, music, effects })
+  unlockAudio()
   renderSound()
 }
 
 function renderSound() {
   const button = el('sound')
   button.innerHTML = icon(muted ? 'muted' : 'volume')
-  button.setAttribute('aria-label', muted ? '打开音效' : '静音')
+  button.setAttribute('aria-label', muted ? '打开声音' : '静音')
   button.setAttribute('aria-pressed', String(muted))
 }
 
@@ -253,7 +259,6 @@ function restart() {
 
 async function launch(id: string) {
   if (status !== 'playing') return
-  if (!muted) enableAudio()
   if (active) {
     if (id !== active) {
       pending = id
@@ -271,7 +276,7 @@ async function launch(id: string) {
     if (attempt.reason === 'blocked') {
       message('前面被挡住了，先挪开那辆车。')
       banner('挡住了', 'bad')
-      sound('blocked', muted)
+      sound('blocked')
       const blocker = buttons.querySelector(`[data-vehicle="${attempt.blocker}"]`)
       blocker?.classList.add('is-blocker')
       await scene?.bump(vehicle, reduced)
@@ -287,7 +292,7 @@ async function launch(id: string) {
 
   buttons.querySelector(`[data-vehicle="${id}"]`)?.classList.add('is-departing')
   message('接驳中…')
-  sound('tap', muted)
+  sound('dispatch')
   const plan = attempt.dispatch
   const visibleSlots = [...state.berths]
   let visibleCursor = state.cursor
@@ -301,21 +306,21 @@ async function launch(id: string) {
       let played = 0
       const tick = () => {
         played++
-        if (!reduced || played === 1) sound('board', muted)
+        if (!reduced || played === 1) sound('board', played)
         visibleSlots[stop.slot] = { id: riderBus.id, remaining: riderBus.remaining - played }
         visibleCursor++
         renderHud(visibleCursor, visibleSlots)
       }
       if (scene) await scene.board(riderBus.id, stop.count, riderBus.remaining, reduced, tick)
       else {
-        sound('board', muted)
+        sound('board')
         visibleCursor += stop.count
         visibleSlots[stop.slot] = { id: riderBus.id, remaining: stop.remaining }
         renderHud(visibleCursor, visibleSlots)
       }
     } else {
       departures++
-      sound('depart', muted)
+      sound('depart', departures)
       banner(departures === 1 ? '满座发车！' : `${departures} 连发！`, 'good')
       await scene?.depart(stop.id, reduced)
       visibleSlots[stop.slot] = null
@@ -401,10 +406,24 @@ el('levels').onclick = showLevels
 el('sound').onclick = () => setSound(!muted)
 el('settings').onclick = () => {
   openDialog('游戏设置', `
-    <label class="setting"><span>音效</span><input id="setting-sound" type="checkbox" ${muted ? '' : 'checked'}></label>
+    <label class="setting"><span>声音总开关</span><input id="setting-sound" type="checkbox" ${muted ? '' : 'checked'}></label>
+    <label class="setting"><span>背景音乐</span><input id="setting-music" type="checkbox" ${music ? 'checked' : ''}></label>
+    <label class="setting"><span>动作音效</span><input id="setting-effects" type="checkbox" ${effects ? 'checked' : ''}></label>
     <label class="setting"><span>减少动效</span><input id="setting-motion" type="checkbox" ${reduced ? 'checked' : ''}></label>
     <button type="button" id="export" class="secondary">导出本地试玩记录</button>`)
   el<HTMLInputElement>('setting-sound').onchange = event => setSound(!(event.target as HTMLInputElement).checked)
+  el<HTMLInputElement>('setting-music').onchange = event => {
+    music = (event.target as HTMLInputElement).checked
+    writeLocal('music-on', music)
+    setAudioPreferences({ muted, music, effects })
+    unlockAudio()
+  }
+  el<HTMLInputElement>('setting-effects').onchange = event => {
+    effects = (event.target as HTMLInputElement).checked
+    writeLocal('effects-on', effects)
+    setAudioPreferences({ muted, music, effects })
+    unlockAudio()
+  }
   el<HTMLInputElement>('setting-motion').onchange = event => {
     reduced = (event.target as HTMLInputElement).checked
     writeLocal('reducedMotion', reduced)

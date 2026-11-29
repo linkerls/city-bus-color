@@ -95,3 +95,14 @@ test('最后一关放错车可以堵死，且初始状态有无道具解', () =>
 test('可解性搜索达到上限时标为待验证', () => {
   assert.equal(solve(first, initialState(first), 1).status, 'unverified')
 })
+
+test('第 3 关增加车辆、车型和泊位，且通关需要用到新增泊位', () => {
+  const tutorial = levels[1]
+  const rush = levels[2]
+  assert.ok(rush.vehicles.length >= tutorial.vehicles.length * 2)
+  assert.equal(rush.berths, tutorial.berths * 2)
+  assert.equal(new Set(rush.vehicles.map(vehicle => vehicle.facing)).size, 4)
+  assert.equal(new Set(rush.vehicles.map(vehicle => vehicle.seats)).size, 3)
+  assert.equal(solve(rush).status, 'solved')
+  assert.equal(solve({ ...rush, berths: rush.berths - 1 }).status, 'unsolvable')
+})
