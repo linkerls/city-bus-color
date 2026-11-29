@@ -384,7 +384,10 @@ function playPending() {
 function openDialog(title: string, html: string) {
   el('dialog-title').textContent = title
   dialogBody.innerHTML = html
-  if (!dialog.open) dialog.showModal()
+  if (!dialog.open) {
+    dialog.showModal()
+    scene?.setAmbientPaused(true)
+  }
 }
 
 function startUnlock(slot: number) {
@@ -522,6 +525,7 @@ function showHelp() {
   <li>没满的车会占着泊位。点带锁的车位，等五秒可为本局加开，也可以撤销或重开。</li>
 </ol>`)
 }
+dialog.addEventListener('close', () => scene?.setAmbientPaused(dialog.open))
 el('close-dialog').onclick = () => { if (!unlockRequest) dialog.close() }
 
 document.documentElement.dataset.reducedMotion = String(reduced)

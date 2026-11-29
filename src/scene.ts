@@ -270,6 +270,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let reducedMotion = false
   let animationCount = 0
   let ambientFrame = 0
+  let ambientPaused = false
   let lastPaint = performance.now()
   let lastShadow = -Infinity
   let clock = 0
@@ -316,27 +317,32 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   function ambient(now: number) {
     ambientFrame = 0
-    if (reducedMotion || document.hidden) return
+    if (reducedMotion || ambientPaused || document.hidden) return
     if (!animationCount && now - lastPaint >= 42) paint(false)
     ambientFrame = requestAnimationFrame(ambient)
   }
 
-  function setReducedMotion(value: boolean) {
-    reducedMotion = value
+  function refreshAmbient() {
     if (ambientFrame) cancelAnimationFrame(ambientFrame)
     ambientFrame = 0
-    if (!value && !document.hidden) ambientFrame = requestAnimationFrame(ambient)
-    paint()
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (ambientFrame) cancelAnimationFrame(ambientFrame)
-    ambientFrame = 0
-    if (!reducedMotion && !document.hidden) {
+    if (!reducedMotion && !ambientPaused && !document.hidden) {
       lastPaint = performance.now()
       ambientFrame = requestAnimationFrame(ambient)
     }
-  })
+  }
+
+  function setReducedMotion(value: boolean) {
+    reducedMotion = value
+    refreshAmbient()
+    paint()
+  }
+
+  function setAmbientPaused(value: boolean) {
+    ambientPaused = value
+    refreshAmbient()
+  }
+
+  document.addEventListener('visibilitychange', refreshAmbient)
 
   async function animate(duration: number, update: (t: number) => void) {
     animationCount++
@@ -664,7 +670,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     paint()
   }
 
-  return { resize, sync, setReducedMotion, hitRect, berthRect, enter, board, depart, bump }
+  return { resize, sync, setReducedMotion, setAmbientPaused, hitRect, berthRect, enter, board, depart, bump }
 }
 
 export type GameScene = ReturnType<typeof createScene>
