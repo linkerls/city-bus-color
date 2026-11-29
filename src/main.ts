@@ -10,10 +10,6 @@ const levels = data as Level[]
 const arrows = { N: '↑', E: '→', S: '↓', W: '←' }
 const directions = { N: '上', E: '右', S: '下', W: '左' }
 const icons = {
-  bus: '<rect x="4" y="4" width="16" height="14" rx="4"/><path d="M4 11h16M8 18v2m8-2v2M8 15h.01m8 0h.01"/>',
-  map: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
-  volume: '<path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',
-  muted: '<path d="M11 5 6 9H3v6h3l5 4zM16 10l5 5m0-5-5 5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 2-1 4v2l1 2-3 3-3-1-3 2-3-2-3 1-3-3 1-2v-2L3 9l3-2 3-1z" transform="translate(1 1) scale(.92)"/>',
   undo: '<path d="m9 5-5 5 5 5m-5-5h10a5 5 0 0 1 0 10h-3"/>',
   restart: '<path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6"/>',
@@ -28,19 +24,8 @@ function icon(name: keyof typeof icons) {
 }
 
 document.querySelector('#app')!.innerHTML = `
-  <main class="shell">
-    <header class="topbar">
-      <div class="brand"><span class="logo">${icon('bus')}</span>小城接驳站</div>
-      <nav class="header-actions" aria-label="游戏选项">
-        <button type="button" class="icon-button" id="sound" aria-label="音效"></button>
-        <button type="button" class="icon-button" id="settings" aria-label="设置">${icon('settings')}</button>
-      </nav>
-    </header>
-    <section class="level-header" aria-labelledby="level-title">
-      <div><p id="level-number"></p><h1 id="level-title"></h1></div>
-      <button type="button" id="levels" class="map-button">${icon('map')}关卡</button>
-    </section>
-
+  <main class="shell" aria-label="小城接驳站">
+    <h1 id="level-title" class="sr-only"></h1>
     <div class="hud">
       <div class="hud-card hud-riders">${icon('rider')}<span>候车 <strong id="riders-left"></strong></span><span id="queue-head"></span></div>
       <div class="hud-card hud-docks"><span class="parking-icon" aria-hidden="true">P</span><span>空泊位 <strong id="free-spots"></strong></span><div id="spots" aria-label="泊位"></div></div>
@@ -54,15 +39,16 @@ document.querySelector('#app')!.innerHTML = `
       <span id="scene-banner" class="scene-banner" aria-hidden="true" hidden></span>
       <div id="board-summary" class="sr-only"></div>
     </section>
-    <div class="console-tools">
-    <p id="status" aria-live="polite"></p>
-    <nav class="board-tools" aria-label="棋局操作">
-      <button type="button" id="undo">${icon('undo')}撤销</button>
-      <button type="button" id="restart">${icon('restart')}重开</button>
-      <button type="button" id="help">${icon('help')}玩法</button>
-      <button type="button" id="terminal-action" class="primary" hidden></button>
-    </nav>
-    </div>
+    <footer class="console-tools">
+      <p id="status" aria-live="polite"></p>
+      <nav class="board-tools" aria-label="棋局操作">
+        <span id="level-number"></span>
+        <button type="button" id="undo" class="icon-button" aria-label="撤销">${icon('undo')}</button>
+        <button type="button" id="restart" class="icon-button" aria-label="重开">${icon('restart')}</button>
+        <button type="button" id="settings" class="icon-button" aria-label="菜单">${icon('settings')}</button>
+        <button type="button" id="terminal-action" class="primary" hidden></button>
+      </nav>
+    </footer>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-card">
@@ -112,14 +98,6 @@ function setSound(value: boolean) {
   writeLocal('muted', muted)
   setAudioPreferences({ muted, music, effects })
   unlockAudio()
-  renderSound()
-}
-
-function renderSound() {
-  const button = el('sound')
-  button.innerHTML = icon(muted ? 'muted' : 'volume')
-  button.setAttribute('aria-label', muted ? '打开声音' : '静音')
-  button.setAttribute('aria-pressed', String(muted))
 }
 
 function message(text: string) {
@@ -248,19 +226,19 @@ function controls() {
   el('berth-buttons').querySelectorAll('button').forEach(button => { button.disabled = busy })
   el<HTMLButtonElement>('undo').disabled = !history.length || busy
   el<HTMLButtonElement>('restart').disabled = busy
-  el<HTMLButtonElement>('levels').disabled = busy
+  el<HTMLButtonElement>('settings').disabled = busy
   const terminal = el('terminal-action')
   terminal.hidden = status === 'playing'
   terminal.textContent = status === 'blocked' ? state.berths.includes('locked') ? '加开车位' : '撤销一步' : level.id < levels.length ? '下一关' : '选择关卡'
 }
 
 function render() {
-  el('level-title').textContent = level.title
-  el('level-number').textContent = `第 ${String(level.id).padStart(2, '0')} 关 / ${levels.length}`
+  el('level-title').textContent = `第 ${level.id} 关 · ${level.title}`
+  el('level-number').textContent = `第 ${level.id} 关`
+  el('level-number').title = level.title
   renderHud()
   renderButtons()
   renderBerthButtons()
-  renderSound()
   controls()
 }
 
@@ -503,15 +481,17 @@ el('terminal-action').onclick = () => {
 }
 el('undo').onclick = undo
 el('restart').onclick = restart
-el('levels').onclick = showLevels
-el('sound').onclick = () => setSound(!muted)
 el('settings').onclick = () => {
-  openDialog('游戏设置', `
+  openDialog('游戏菜单', `
     <label class="setting"><span>声音总开关</span><input id="setting-sound" type="checkbox" ${muted ? '' : 'checked'}></label>
     <label class="setting"><span>背景音乐</span><input id="setting-music" type="checkbox" ${music ? 'checked' : ''}></label>
     <label class="setting"><span>动作音效</span><input id="setting-effects" type="checkbox" ${effects ? 'checked' : ''}></label>
     <label class="setting"><span>减少动效</span><input id="setting-motion" type="checkbox" ${reduced ? 'checked' : ''}></label>
-    <button type="button" id="export" class="secondary">导出本地试玩记录</button>`)
+    <div class="dialog-actions">
+      <button type="button" id="levels" class="primary">选择关卡</button>
+      <button type="button" id="help" class="secondary">玩法</button>
+      <button type="button" id="export" class="secondary">导出试玩记录</button>
+    </div>`)
   el<HTMLInputElement>('setting-sound').onchange = event => setSound(!(event.target as HTMLInputElement).checked)
   el<HTMLInputElement>('setting-music').onchange = event => {
     music = (event.target as HTMLInputElement).checked
@@ -532,12 +512,16 @@ el('settings').onclick = () => {
     scene?.setReducedMotion(reduced)
   }
   el('export').onclick = exportEvents
+  el('levels').onclick = showLevels
+  el('help').onclick = showHelp
 }
-el('help').onclick = () => openDialog('怎么玩', `<ol class="help-list">
+function showHelp() {
+  openDialog('怎么玩', `<ol class="help-list">
   <li>点车立即发车。车沿箭头直走，遇到挡路的车就要等它先离开。</li>
   <li>车会自动停进第一个空泊位。队首乘客只上同色车，车满就开走。</li>
   <li>没满的车会占着泊位。点带锁的车位，等五秒可为本局加开，也可以撤销或重开。</li>
 </ol>`)
+}
 el('close-dialog').onclick = () => { if (!unlockRequest) dialog.close() }
 
 document.documentElement.dataset.reducedMotion = String(reduced)

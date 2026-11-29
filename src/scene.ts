@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { batchMesh, box, groundLabel, makeBus, makePerson, material, palette, setWalkCycle, type BusModel } from './models'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { batchMesh, box, groundLabel, makeBus, makePerson, material, palette, setTextureDetail, setWalkCycle, type BusModel } from './models'
 import { directions, type Color, type Level, type State, type Vehicle } from './rules'
 
 const step = 1.13
@@ -82,7 +83,7 @@ function makeTrack(track: T.CatmullRomCurve3) {
   return new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#f3dba9', side: T.DoubleSide }))
 }
 
-function island(scene: T.Scene, x: number, z: number, seed: number) {
+function island(scene: T.Group, x: number, z: number, seed: number) {
   scene.add(box(.80, .12, .80, '#d9f0cf', x, .025, z, .16))
   const trunk = new T.Mesh(new T.CylinderGeometry(.065, .105, .55, 8), material('#96674e'))
   trunk.position.set(x, .38, z)
@@ -98,15 +99,59 @@ function island(scene: T.Scene, x: number, z: number, seed: number) {
   }
 }
 
-function makeTown(scene: T.Scene) {
-  scene.background = new T.Color('#193a42')
-  const slab = box(12.3, .27, 17.98, '#8ab9ac', 0, -.22, .02, .20)
+function asphaltGrain() {
+  const size = 96
+  const data = new Uint8Array(size * size * 4)
+  let seed = 5902
+  for (let index = 0; index < data.length; index += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const value = 151 + (seed >>> 24) % 64
+    data[index] = data[index + 1] = data[index + 2] = value
+    data[index + 3] = 255
+  }
+  const texture = new T.DataTexture(data, size, size)
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.repeat.set(8, 8)
+  texture.magFilter = T.LinearFilter
+  texture.minFilter = T.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  return texture
+}
+
+function makeContactShadows() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  const ink = ctx.createRadialGradient(32, 32, 3, 32, 32, 31)
+  ink.addColorStop(0, '#182f389c')
+  ink.addColorStop(.53, '#182f385a')
+  ink.addColorStop(1, '#182f3800')
+  ctx.fillStyle = ink
+  ctx.fillRect(0, 0, 64, 64)
+  const shadow = new T.InstancedMesh(
+    new T.PlaneGeometry(.465, .35).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true, depthWrite: false }),
+    visibleRiders,
+  )
+  shadow.count = 0
+  shadow.frustumCulled = false
+  shadow.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  return shadow
+}
+
+function makeTown(scene: T.Group) {
+  const slab = box(12.3, .27, 17.98, '#80ad99', 0, -.22, .02, .20)
   slab.receiveShadow = true
-  const garage = box(9.77, .14, 8.46, '#253f52', 0, -.068, 4.39, .18)
+  const garage = box(9.77, .14, 8.46, '#344b56', 0, -.068, 4.39, .18)
   garage.receiveShadow = true
-  const street = box(12.2, .14, 3.85, '#354f5c', 0, -.069, -1.72, .18)
+  garage.material = garage.material.clone()
+  garage.material.bumpMap = asphaltGrain()
+  garage.material.bumpScale = .043
+  garage.material.roughness = .79
+  const street = box(12.2, .14, 3.85, '#496471', 0, -.069, -1.72, .18)
   street.receiveShadow = true
-  const plaza = box(9.54, .15, 4.87, '#d8dfc6', 0, -.073, -5.63, .20)
+  const plaza = box(9.54, .15, 4.87, '#d0dac2', 0, -.073, -5.63, .20)
   plaza.receiveShadow = true
   scene.add(slab, garage, street, plaza, ...queueTracks.map(makeTrack))
   const marks: T.Mesh[] = []
@@ -130,15 +175,23 @@ function makeTown(scene: T.Scene) {
   kiosk.position.set(.0, 0, -5.72)
   const base = box(3.10, .24, 1.49, '#e6caa2', 0, .115, 0, .16)
   const glass = box(2.86, .65, 1.25, '#34677a', 0, .53, 0, .16)
-  const roof = box(3.16, .20, 1.54, '#126b68', 0, .939, 0, .12)
+  const roof = box(3.24, .24, 1.62, '#16665e', 0, .939, 0, .145)
   roof.castShadow = true
-  kiosk.add(base, glass, roof, box(2.99, .06, 1.42, '#3e9f91', 0, 1.055, 0, .06))
+  kiosk.add(base, glass, roof, box(3.0, .072, 1.43, '#4d9d8e', 0, 1.078, 0, .06))
+  kiosk.add(box(3.2, .039, .046, '#e5daba', 0, .897, .793, .014))
+  for (const x of [-1.31, 1.31]) {
+    kiosk.add(box(.20, .075, .97, '#9ec0bd', x, 1.128, -.082, .025))
+    kiosk.add(box(.16, .092, .097, '#fff0bb', x, .796, .74, .029))
+  }
   for (let i = -3; i <= 3; i++) kiosk.add(box(.043, .46, .045, '#d8dfcc', i * .40, .54, .632))
   for (const x of [-1.10, 1.10]) kiosk.add(box(.12, .38, .105, '#fed88f', x, .49, .665))
   const sign = groundLabel('海湾接驳站', 2.66, .72, '#ffedbd')
-  sign.position.set(0, 1.09, .09)
+  sign.position.set(0, 1.125, .09)
   kiosk.add(sign)
   scene.add(kiosk)
+  for (const x of [-4.84, 4.84]) {
+    scene.add(box(.09, .12, 7.88, '#aabfab', x, .027, 4.43, .032))
+  }
   for (const [x, z, seed] of [[-4.87, -6.51, 0], [4.87, -6.51, 2], [-4.67, -4.25, 1], [4.66, -4.25, 3], [-2.25, -5.62, 3], [2.23, -5.62, 1]]) island(scene, x, z, seed)
   for (const x of [-.9, -.6, -.3, 0, .3, .6, .9]) marks.push(roadDash(x, -3.17, .145, .36, '#fff0b3'))
   const gate = groundLabel('PICKUP', 1.8, .35, '#f7e8bd')
@@ -151,26 +204,37 @@ function makeTown(scene: T.Scene) {
 }
 
 export function createScene(canvas: HTMLCanvasElement) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true })
   const scene = new T.Scene()
+  scene.background = new T.Color('#29484b')
+  const world = new T.Group()
+  scene.add(world)
+  setTextureDetail(renderer.capabilities.getMaxAnisotropy())
+  const room = new RoomEnvironment()
+  const reflect = new T.PMREMGenerator(renderer)
+  scene.environment = reflect.fromScene(room, .06).texture
+  scene.environmentIntensity = .47
+  room.dispose()
+  reflect.dispose()
   const camera = new T.OrthographicCamera(-6, 6, 8, -8, .1, 90)
-  camera.position.set(0, 19, 12.0)
-  camera.lookAt(0, 0, .24)
-  const daylight = new T.DirectionalLight('#fff2dd', 2.65)
-  daylight.position.set(-7, 13, -6)
+
+  const daylight = new T.DirectionalLight('#fff1de', 2.66)
+  daylight.position.set(-6.5, 14, -5.3)
   daylight.castShadow = true
-  daylight.shadow.mapSize.set(1024, 1024)
-  Object.assign(daylight.shadow.camera, { left: -11, right: 11, top: 12, bottom: -12, near: .2, far: 32 })
-  daylight.shadow.normalBias = .027
+  daylight.shadow.mapSize.set(2048, 2048)
+  Object.assign(daylight.shadow.camera, { left: -12, right: 12, top: 13, bottom: -13, near: .2, far: 37 })
+  daylight.shadow.normalBias = .022
   daylight.shadow.blurSamples = 6
-  daylight.shadow.radius = 2.4
-  scene.add(daylight, new T.HemisphereLight('#edfaff', '#6f798c', 2.15))
+  daylight.shadow.radius = 3
+  const fill = new T.DirectionalLight('#d7eeff', .62)
+  fill.position.set(5.4, 8, 12)
+  scene.add(daylight, fill, new T.HemisphereLight('#e6f4ee', '#6d7771', .78))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.10
-  makeTown(scene)
+  renderer.toneMappingExposure = .94
+  makeTown(world)
   const parking = new T.Group()
   const crowd = new T.Group()
   const fleet = new T.Group()
@@ -181,7 +245,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   )
   waitingMarker.rotation.x = -Math.PI / 2
   waitingMarker.visible = false
-  scene.add(parking, crowd, fleet, fx, waitingMarker)
+  const personShadows = makeContactShadows()
+  const shadowMatrix = new T.Matrix4()
+  world.add(parking, crowd, fleet, fx, waitingMarker, personShadows)
   const buses = new Map<string, BusModel>()
   const riders: Rider[] = []
   const slotLabels: ReturnType<typeof groundLabel>[] = []
@@ -193,7 +259,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const van = model.appearance
     van.scale.setScalar(.64)
     van.rotation.y = index ? Math.PI : 0
-    scene.add(van)
+    world.add(van)
     return van
   })
 
@@ -205,6 +271,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let animationCount = 0
   let ambientFrame = 0
   let lastPaint = performance.now()
+  let lastShadow = -Infinity
   let clock = 0
 
   function paint(shadows = true) {
@@ -232,10 +299,18 @@ export function createScene(canvas: HTMLCanvasElement) {
         appearance.scale.y = reducedMotion ? 1 : 1 + .035 * Math.sin(clock * 6.5 + i++ * .93)
       }
     }
+    personShadows.count = riders.length
+    riders.forEach(({ body }, index) => {
+      personShadows.setMatrixAt(index, shadowMatrix.makeTranslation(body.position.x, .032, body.position.z))
+    })
+    personShadows.instanceMatrix.needsUpdate = true
     const next = riders[0]?.body
     waitingMarker.visible = !!next
     if (next) waitingMarker.position.copy(next.position).setY(.045)
-    if (shadows) renderer.shadowMap.needsUpdate = true
+    if (shadows && (!animationCount || now - lastShadow >= 68)) {
+      renderer.shadowMap.needsUpdate = true
+      lastShadow = now
+    }
     renderer.render(scene, camera)
   }
 
@@ -276,13 +351,20 @@ export function createScene(canvas: HTMLCanvasElement) {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
     const aspect = w / h
-    const half = Math.max(8.18, 5.62 / aspect)
+    const depth = T.MathUtils.clamp(.72 / aspect, 1, 1.57)
+    world.scale.z = depth
+    world.updateMatrixWorld(true)
+    const half = Math.max(7.65 * depth, 5.80 / aspect)
+    camera.position.set(0, 17.8, 12.8 + .24 * depth)
+    camera.lookAt(0, 0, .24 * depth)
+    camera.updateMatrixWorld()
     camera.top = half
     camera.bottom = -half
     camera.left = -half * aspect
     camera.right = half * aspect
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6))
+    const pixelBudget = 3_000_000
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3, Math.sqrt(pixelBudget / (w * h))))
     renderer.setSize(w, h, false)
     paint()
   }
@@ -384,7 +466,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
 
   function screenPoint(position: T.Vector3) {
-    const { x, y } = position.clone().project(camera)
+    const { x, y } = world.localToWorld(position.clone()).project(camera)
     return { x: (x + 1) * 50, y: (1 - y) * 50 }
   }
 
