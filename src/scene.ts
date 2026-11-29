@@ -6,6 +6,7 @@ const step = 1.13
 const edge = 5.03
 const startZ = .96
 const berthZ = -1.65
+const aisleZ = .14
 const yaw: Record<Vehicle['facing'], number> = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 }
 const queueTrack = new T.CatmullRomCurve3([
   [0, -3.52], [2.45, -3.58], [3.65, -4.32], [4.04, -5.65], [3.61, -6.89],
@@ -90,7 +91,7 @@ function makeTown(scene: T.Scene) {
   slab.receiveShadow = true
   const garage = box(9.77, .14, 8.46, '#2f4659', 0, -.068, 4.39, .18)
   garage.receiveShadow = true
-  const street = box(12.2, .14, 3.65, '#385164', 0, -.069, -1.72, .18)
+  const street = box(12.2, .14, 3.85, '#385164', 0, -.069, -1.72, .18)
   street.receiveShadow = true
   const plaza = box(9.54, .15, 4.87, '#dce8cb', 0, -.073, -5.63, .20)
   plaza.receiveShadow = true
@@ -325,14 +326,14 @@ export function createScene(canvas: HTMLCanvasElement) {
     const [dx, dz] = directions[vehicle.facing]
     const exit = from.clone()
     if (dx) exit.x = dx * edge
-    else exit.z = dz > 0 ? 8.87 : -.05
+    else exit.z = dz > 0 ? 8.87 : aisleZ
     const side = dx ? dx : from.x < 0 ? -1 : 1
     const via = exit.clone()
     if (!dx) via.x = side * edge
-    const street = new T.Vector3(side * edge, 0, -.17)
+    const street = new T.Vector3(side * edge, 0, aisleZ)
     const curve = new T.CatmullRomCurve3(
       [exit, ...(dz > 0 ? [via] : []), ...(dx || dz > 0 ? [street] : []),
-        new T.Vector3(target.x, 0, -.23), target],
+        new T.Vector3(target.x, 0, aisleZ), target],
       false, 'centripetal',
     )
     const dust = dustTrail('#e2ffe5', 9)
@@ -403,8 +404,9 @@ export function createScene(canvas: HTMLCanvasElement) {
       return
     }
     const from = bus.position.clone()
-    const curve = new T.CatmullRomCurve3([from, new T.Vector3(from.x, 0, -2.17),
-      new T.Vector3(from.x + .79, 0, -2.50), new T.Vector3(7, 0, -2.50)])
+    const curve = new T.CatmullRomCurve3([from, new T.Vector3(from.x, 0, -.38),
+      new T.Vector3(from.x + .67, 0, aisleZ), new T.Vector3(7, 0, aisleZ)])
+    const pullOut = Math.min(.39, 2.05 / curve.getLength())
     const ring = new T.Mesh(new T.RingGeometry(.68, .79, 30), new T.MeshBasicMaterial({ color: '#fff1a7', transparent: true, side: T.DoubleSide, depthWrite: false }))
     ring.rotation.x = -Math.PI / 2
     ring.position.copy(from).setY(.08)
@@ -414,7 +416,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     await tween(320, t => {
       ring.scale.setScalar(.70 + 1.75 * t)
       ring.material.opacity = (1 - t) ** 1.3
-      follow(bus, curve, Math.max(0, (t - .14) / .86) ** 1.44)
+      const progress = Math.max(0, (t - .14) / .86) ** 1.44
+      follow(bus, curve, progress)
+      if (progress < pullOut) bus.rotation.y = -Math.PI / 2 * eased(Math.max(0, progress / pullOut * 2 - 1))
       bus.position.y = Math.sin(Math.min(t * 2.7, 1) * Math.PI) * .20
       bus.scale.setScalar(1 + Math.sin(Math.PI * t) * .095)
       dots.draw(t, p => curve.getPointAt(Math.max(0, (p - .14) / .86) ** 1.44))
