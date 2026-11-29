@@ -1,272 +1,269 @@
 [
   {
     "id": 1,
-    "title": "第一趟接驳",
-    "tip": "点亮起的红车，再选择 A 站先。相同颜色和图形的乘客会自动上车。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "red"],
-      ["blue", "blue"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "blue", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "2-1", "first": 1}
+    "title": "初到港口",
+    "tip": "点队首同色的小车，乘客自己跑来上车。",
+    "berths": 2,
+    "queue": ["red", "red", "yellow", "yellow", "yellow", "yellow", "red", "red", "blue", "blue", "blue", "blue", "lime", "lime", "lime", "lime", "purple", "purple", "purple", "purple", "pink", "pink", "pink", "pink", "pink", "pink", "red", "red", "red", "red", "blue", "blue", "blue", "blue"],
+    "solution": ["a", "b", "c", "d", "e", "f", "g", "h"],
+    "vehicles": [
+      {"id": "a", "color": "red", "seats": 4, "length": 2, "col": 2, "row": 1, "facing": "N"},
+      {"id": "b", "color": "yellow", "seats": 4, "length": 2, "col": 6, "row": 1, "facing": "E"},
+      {"id": "c", "color": "blue", "seats": 4, "length": 2, "col": 2, "row": 4, "facing": "N"},
+      {"id": "d", "color": "lime", "seats": 4, "length": 2, "col": 4, "row": 3, "facing": "W"},
+      {"id": "e", "color": "purple", "seats": 4, "length": 2, "col": 6, "row": 5, "facing": "S"},
+      {"id": "f", "color": "pink", "seats": 6, "col": 0, "row": 5, "facing": "W", "length": 2},
+      {"id": "g", "color": "red", "seats": 4, "col": 4, "row": 5, "facing": "E", "length": 2},
+      {"id": "h", "color": "blue", "seats": 4, "col": 3, "row": 1, "facing": "N", "length": 2}
     ]
   },
   {
     "id": 2,
-    "title": "周转一下",
-    "tip": "小车没坐满会回周转位。等下一位同色乘客排到队首，再派它出发。",
-    "transferCapacity": 1,
-    "queues": [
-      ["blue", "red", "red", "blue"],
-      ["green", "green"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "blue", "seats": 2}, {"id": "1-2", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "green", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "1-1", "first": 0}
+    "title": "顺着箭头",
+    "tip": "车只沿车顶箭头直走。挡路的车要先挪开。",
+    "berths": 2,
+    "queue": ["red", "red", "red", "red", "lime", "lime", "lime", "lime", "blue", "blue", "blue", "blue", "yellow", "yellow", "yellow", "yellow", "lime", "lime", "lime", "lime", "red", "red", "red", "red", "yellow", "yellow", "yellow", "yellow"],
+    "solution": ["a", "d", "e", "g", "f", "b", "c"],
+    "vehicles": [
+      {"id": "a", "color": "red", "seats": 4, "length": 2, "col": 1, "row": 3, "facing": "W"},
+      {"id": "b", "color": "red", "seats": 4, "length": 2, "col": 6, "row": 1, "facing": "S"},
+      {"id": "c", "color": "yellow", "seats": 4, "length": 2, "col": 1, "row": 0, "facing": "E"},
+      {"id": "d", "color": "lime", "seats": 4, "length": 2, "col": 6, "row": 2, "facing": "E"},
+      {"id": "e", "color": "lime", "seats": 4, "length": 2, "col": 5, "row": 5, "facing": "E"},
+      {"id": "f", "color": "yellow", "seats": 4, "length": 2, "col": 0, "row": 2, "facing": "S"},
+      {"id": "g", "color": "blue", "seats": 4, "length": 2, "col": 4, "row": 1, "facing": "S"}
     ]
   },
   {
     "id": 3,
-    "title": "先发哪边",
-    "tip": "两站的队首都是红色。想想哪一边的红色乘客挡住了下一辆车。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "red", "blue", "blue", "green", "green"],
-      ["red", "red", "yellow", "yellow"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 2}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "1-3", "first": 0},
-      {"vehicleId": "1-4", "first": 1},
-      {"vehicleId": "2-1", "first": 1}
+    "title": "留一个空位",
+    "tip": "没坐满的车会留在站台，小心把泊位用光。",
+    "berths": 2,
+    "queue": ["blue", "blue", "blue", "blue", "yellow", "yellow", "yellow", "yellow", "red", "red", "red", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "blue", "blue", "blue", "blue"],
+    "solution": ["c", "g", "a", "b", "e", "h", "f", "d"],
+    "vehicles": [
+      {"id": "a", "color": "red", "seats": 4, "length": 2, "col": 1, "row": 6, "facing": "S"},
+      {"id": "b", "color": "red", "seats": 4, "length": 2, "col": 3, "row": 3, "facing": "N"},
+      {"id": "c", "color": "blue", "seats": 4, "length": 2, "col": 6, "row": 5, "facing": "E"},
+      {"id": "d", "color": "lime", "seats": 4, "length": 2, "col": 4, "row": 2, "facing": "W"},
+      {"id": "e", "color": "blue", "seats": 4, "length": 2, "col": 0, "row": 3, "facing": "S"},
+      {"id": "f", "color": "blue", "seats": 4, "length": 2, "col": 1, "row": 3, "facing": "S"},
+      {"id": "g", "color": "yellow", "seats": 4, "length": 2, "col": 7, "row": 0, "facing": "E"},
+      {"id": "h", "color": "lime", "seats": 4, "length": 2, "col": 7, "row": 2, "facing": "N"}
     ]
   },
   {
     "id": 4,
-    "title": "两站拼座",
-    "tip": "首站没坐满时，接驳车会再去另一站。看看哪辆车可以一次从两站接满。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "blue", "blue", "green"],
-      ["red", "green", "blue", "yellow", "yellow"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 3}],
-      [{"id": "2-1", "color": "green", "seats": 2}, {"id": "2-2", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-2", "first": 0}
+    "title": "海风小巷",
+    "tip": "队首会换色，先看看下一批乘客穿什么颜色。",
+    "berths": 3,
+    "queue": ["blue", "blue", "blue", "blue", "purple", "purple", "purple", "purple", "red", "red", "red", "red", "blue", "blue", "lime", "red", "red", "lime", "lime", "lime", "lime", "lime", "lime", "yellow", "yellow", "yellow", "lime", "lime", "lime", "blue", "yellow", "purple", "purple", "purple", "blue", "blue", "blue", "yellow", "yellow", "purple", "purple", "purple", "yellow", "yellow"],
+    "solution": ["g", "b", "f", "e", "a", "i", "d", "c", "h"],
+    "vehicles": [
+      {"id": "a", "color": "lime", "seats": 6, "length": 2, "col": 0, "row": 1, "facing": "S"},
+      {"id": "b", "color": "purple", "seats": 6, "length": 2, "col": 5, "row": 0, "facing": "E"},
+      {"id": "c", "color": "purple", "seats": 4, "length": 2, "col": 7, "row": 2, "facing": "E"},
+      {"id": "d", "color": "blue", "seats": 4, "length": 2, "col": 6, "row": 5, "facing": "S"},
+      {"id": "e", "color": "lime", "seats": 4, "length": 2, "col": 0, "row": 6, "facing": "W"},
+      {"id": "f", "color": "red", "seats": 6, "length": 2, "col": 3, "row": 4, "facing": "S"},
+      {"id": "g", "color": "blue", "seats": 6, "length": 2, "col": 7, "row": 0, "facing": "N"},
+      {"id": "h", "color": "yellow", "seats": 4, "length": 2, "col": 4, "row": 3, "facing": "N"},
+      {"id": "i", "color": "yellow", "seats": 4, "length": 2, "col": 5, "row": 6, "facing": "W"}
     ]
   },
   {
     "id": 5,
-    "title": "穿过旧街",
-    "tip": "先看清队首，再看车道后面。周转位只有一个。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "red", "blue", "green", "green", "blue"],
-      ["red", "red", "yellow", "yellow", "green", "green", "blue", "blue"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 2}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "green", "seats": 2}, {"id": "2-3", "color": "blue", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "1-3", "first": 0},
-      {"vehicleId": "1-4", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "2-2", "first": 0},
-      {"vehicleId": "2-3", "first": 0},
-      {"vehicleId": "1-2", "first": 0}
+    "title": "转角交会",
+    "tip": "短车和中巴的座位数不同，数字就是剩余座位。",
+    "berths": 3,
+    "queue": ["lime", "lime", "red", "red", "red", "lime", "lime", "blue", "blue", "blue", "red", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "purple", "purple", "blue", "blue", "purple", "purple", "purple", "purple", "purple", "purple", "lime", "lime", "lime", "lime", "purple", "purple", "yellow", "yellow", "yellow", "lime", "lime", "yellow", "lime", "lime"],
+    "solution": ["h", "g", "c", "b", "e", "a", "d", "i", "f", "j"],
+    "vehicles": [
+      {"id": "a", "color": "purple", "seats": 4, "length": 2, "col": 1, "row": 1, "facing": "S"},
+      {"id": "b", "color": "blue", "seats": 4, "length": 2, "col": 2, "row": 4, "facing": "S"},
+      {"id": "c", "color": "blue", "seats": 6, "length": 2, "col": 7, "row": 5, "facing": "S"},
+      {"id": "d", "color": "yellow", "seats": 4, "length": 2, "col": 2, "row": 0, "facing": "W"},
+      {"id": "e", "color": "blue", "seats": 4, "length": 2, "col": 1, "row": 2, "facing": "W"},
+      {"id": "f", "color": "purple", "seats": 6, "length": 2, "col": 5, "row": 3, "facing": "S"},
+      {"id": "g", "color": "red", "seats": 4, "length": 2, "col": 2, "row": 6, "facing": "E"},
+      {"id": "h", "color": "lime", "seats": 4, "length": 2, "col": 4, "row": 1, "facing": "S"},
+      {"id": "i", "color": "lime", "seats": 4, "length": 2, "col": 5, "row": 5, "facing": "S"},
+      {"id": "j", "color": "lime", "seats": 4, "length": 2, "col": 3, "row": 1, "facing": "N"}
     ]
   },
   {
     "id": 6,
-    "title": "第三条车道",
-    "tip": "现在有三条车道。三座车多出一个座位，出发前可以看预览。",
-    "transferCapacity": 1,
-    "queues": [
-      ["blue", "blue", "blue", "red", "red", "green"],
-      ["yellow", "yellow", "red", "green", "green"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "green", "seats": 3}],
-      [{"id": "2-1", "color": "red", "seats": 3}],
-      [{"id": "3-1", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "3-1", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0}
+    "title": "午后连发",
+    "tip": "两辆候车颜色都对时，乘客会连续上车。",
+    "berths": 3,
+    "queue": ["yellow", "yellow", "yellow", "red", "red", "yellow", "yellow", "yellow", "purple", "red", "red", "blue", "blue", "purple", "purple", "purple", "purple", "purple", "yellow", "yellow", "yellow", "yellow", "blue", "blue", "blue", "blue", "blue", "purple", "purple", "purple", "purple", "blue", "blue", "blue", "blue", "yellow", "yellow", "blue", "lime", "lime", "lime", "lime", "blue", "blue", "blue", "blue", "blue", "yellow", "yellow", "yellow", "yellow", "blue"],
+    "solution": ["g", "d", "a", "b", "f", "h", "i", "c", "j", "k", "e"],
+    "vehicles": [
+      {"id": "a", "color": "purple", "seats": 6, "length": 2, "col": 4, "row": 5, "facing": "E"},
+      {"id": "b", "color": "blue", "seats": 4, "length": 2, "col": 0, "row": 4, "facing": "W"},
+      {"id": "c", "color": "purple", "seats": 4, "length": 2, "col": 5, "row": 2, "facing": "W"},
+      {"id": "d", "color": "red", "seats": 4, "length": 2, "col": 6, "row": 6, "facing": "W"},
+      {"id": "e", "color": "blue", "seats": 6, "length": 2, "col": 4, "row": 1, "facing": "S"},
+      {"id": "f", "color": "blue", "seats": 4, "length": 2, "col": 0, "row": 1, "facing": "W"},
+      {"id": "g", "color": "yellow", "seats": 6, "length": 2, "col": 7, "row": 5, "facing": "E"},
+      {"id": "h", "color": "yellow", "seats": 4, "length": 2, "col": 0, "row": 2, "facing": "N"},
+      {"id": "i", "color": "blue", "seats": 4, "length": 2, "col": 3, "row": 2, "facing": "W"},
+      {"id": "j", "color": "yellow", "seats": 6, "length": 2, "col": 6, "row": 0, "facing": "E"},
+      {"id": "k", "color": "lime", "seats": 4, "length": 2, "col": 6, "row": 3, "facing": "N"}
     ]
   },
   {
     "id": 7,
-    "title": "河岸换乘",
-    "tip": "让有乘客的半满车先回周转位，腾出来的车道会露出新车。",
-    "transferCapacity": 1,
-    "queues": [
-      ["blue", "yellow", "yellow", "red", "red", "blue", "green", "green"],
-      ["blue", "yellow", "red", "red", "green"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "yellow", "seats": 3}, {"id": "2-2", "color": "green", "seats": 3}],
-      [{"id": "3-1", "color": "red", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "3-1", "first": 0},
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "2-2", "first": 0}
+    "title": "潮汐车道",
+    "tip": "长车载客更多，出库也更容易被别的车挡住。",
+    "berths": 3,
+    "queue": ["purple", "purple", "purple", "purple", "purple", "purple", "purple", "purple", "red", "red", "red", "red", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "red", "red", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "red", "red", "red", "red", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "red", "red", "red", "red", "red", "red", "red", "red", "purple", "purple", "purple", "purple", "purple", "purple", "blue", "blue", "blue", "red", "red", "red", "red", "blue"],
+    "solution": ["i", "h", "b", "l", "d", "c", "j", "k", "f", "e", "a", "g"],
+    "vehicles": [
+      {"id": "a", "color": "blue", "seats": 4, "length": 2, "col": 5, "row": 3, "facing": "N"},
+      {"id": "b", "color": "lime", "seats": 8, "length": 3, "col": 2, "row": 6, "facing": "S"},
+      {"id": "c", "color": "yellow", "seats": 6, "length": 2, "col": 2, "row": 3, "facing": "S"},
+      {"id": "d", "color": "blue", "seats": 4, "length": 2, "col": 0, "row": 5, "facing": "N"},
+      {"id": "e", "color": "purple", "seats": 6, "length": 2, "col": 4, "row": 2, "facing": "W"},
+      {"id": "f", "color": "yellow", "seats": 6, "length": 2, "col": 6, "row": 4, "facing": "N"},
+      {"id": "g", "color": "red", "seats": 4, "length": 2, "col": 5, "row": 5, "facing": "N"},
+      {"id": "h", "color": "red", "seats": 8, "length": 3, "col": 3, "row": 3, "facing": "N"},
+      {"id": "i", "color": "purple", "seats": 8, "length": 3, "col": 6, "row": 1, "facing": "E"},
+      {"id": "j", "color": "red", "seats": 4, "length": 2, "col": 1, "row": 1, "facing": "W"},
+      {"id": "k", "color": "red", "seats": 6, "length": 2, "col": 6, "row": 2, "facing": "N"},
+      {"id": "l", "color": "red", "seats": 4, "length": 2, "col": 0, "row": 1, "facing": "N"}
     ]
   },
   {
     "id": 8,
-    "title": "环岛交会",
-    "tip": "两个周转位可暂存车辆。注意下一辆车开出来时，哪个队首已经换色。",
-    "transferCapacity": 2,
-    "queues": [
-      ["red", "red", "blue", "yellow", "yellow", "green", "green", "blue", "red"],
-      ["red", "blue", "blue", "green", "green", "yellow", "yellow", "red"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 3}, {"id": "1-2", "color": "blue", "seats": 2}],
-      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "green", "seats": 2}, {"id": "2-3", "color": "red", "seats": 2}],
-      [{"id": "3-1", "color": "green", "seats": 2}, {"id": "3-2", "color": "blue", "seats": 2}, {"id": "3-3", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "3-1", "first": 0},
-      {"vehicleId": "3-2", "first": 0},
-      {"vehicleId": "2-2", "first": 0},
-      {"vehicleId": "3-3", "first": 0},
-      {"vehicleId": "2-3", "first": 0}
+    "title": "码头换班",
+    "tip": "看清箭头方向，先腾出能接到乘客的路线。",
+    "berths": 4,
+    "queue": ["blue", "blue", "blue", "blue", "blue", "blue", "purple", "purple", "purple", "purple", "purple", "pink", "pink", "pink", "pink", "pink", "pink", "pink", "pink", "lime", "lime", "blue", "blue", "blue", "blue", "purple", "purple", "purple", "blue", "lime", "lime", "yellow", "yellow", "yellow", "blue", "blue", "lime", "lime", "blue", "blue", "blue", "blue", "blue", "red", "yellow", "lime", "lime", "lime", "lime", "lime", "lime", "red", "red", "red", "pink", "pink", "pink", "lime", "lime", "lime", "lime", "lime", "purple", "purple", "lime", "lime", "lime", "yellow", "yellow", "yellow", "yellow", "pink", "purple", "purple"],
+    "solution": ["d", "c", "g", "m", "b", "k", "f", "j", "l", "e", "n", "i", "h", "a"],
+    "vehicles": [
+      {"id": "a", "color": "yellow", "seats": 4, "length": 2, "col": 1, "row": 1, "facing": "E"},
+      {"id": "b", "color": "purple", "seats": 8, "length": 3, "col": 5, "row": 4, "facing": "S"},
+      {"id": "c", "color": "pink", "seats": 8, "length": 3, "col": 6, "row": 3, "facing": "S"},
+      {"id": "d", "color": "blue", "seats": 6, "length": 2, "col": 0, "row": 3, "facing": "W"},
+      {"id": "e", "color": "red", "seats": 4, "length": 2, "col": 2, "row": 1, "facing": "S"},
+      {"id": "f", "color": "blue", "seats": 6, "length": 2, "col": 7, "row": 1, "facing": "S"},
+      {"id": "g", "color": "lime", "seats": 4, "length": 2, "col": 7, "row": 3, "facing": "S"},
+      {"id": "h", "color": "purple", "seats": 4, "length": 2, "col": 3, "row": 1, "facing": "S"},
+      {"id": "i", "color": "lime", "seats": 6, "length": 2, "col": 4, "row": 3, "facing": "S"},
+      {"id": "j", "color": "lime", "seats": 6, "length": 2, "col": 4, "row": 4, "facing": "E"},
+      {"id": "k", "color": "yellow", "seats": 4, "length": 2, "col": 0, "row": 2, "facing": "W"},
+      {"id": "l", "color": "lime", "seats": 4, "length": 2, "col": 2, "row": 6, "facing": "W"},
+      {"id": "m", "color": "blue", "seats": 6, "length": 2, "col": 5, "row": 6, "facing": "E"},
+      {"id": "n", "color": "pink", "seats": 4, "length": 2, "col": 3, "row": 3, "facing": "S"}
     ]
   },
   {
     "id": 9,
-    "title": "收班之前",
-    "tip": "先安排能满载的车，给需要跨两站补座的小车留空间。",
-    "transferCapacity": 2,
-    "queues": [
-      ["blue", "red", "red", "green", "green", "yellow", "yellow", "blue", "red"],
-      ["blue", "blue", "red", "yellow", "yellow", "red", "green", "green", "blue", "blue"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "red", "seats": 3}, {"id": "1-3", "color": "green", "seats": 2}],
-      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "blue", "seats": 3}],
-      [{"id": "3-1", "color": "red", "seats": 2}, {"id": "3-2", "color": "green", "seats": 2}, {"id": "3-3", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "1-3", "first": 0},
-      {"vehicleId": "2-1", "first": 1},
-      {"vehicleId": "3-1", "first": 0},
-      {"vehicleId": "3-2", "first": 0},
-      {"vehicleId": "3-3", "first": 0},
-      {"vehicleId": "2-2", "first": 0},
-      {"vehicleId": "3-1", "first": 0}
+    "title": "海湾高峰",
+    "tip": "同色车有大有小，先派哪辆会改变泊位压力。",
+    "berths": 3,
+    "queue": ["red", "red", "red", "red", "lime", "lime", "lime", "lime", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "pink", "pink", "pink", "pink", "lime", "lime", "lime", "lime", "lime", "lime", "red", "blue", "blue", "red", "red", "red", "red", "red", "lime", "lime", "lime", "lime", "lime", "lime", "red", "red", "red", "red", "red", "red", "purple", "purple", "purple", "blue", "blue", "blue", "blue", "blue", "blue", "purple", "purple", "purple", "purple", "purple", "purple", "pink", "pink", "purple", "yellow", "pink", "pink", "lime", "lime", "yellow", "yellow", "yellow", "lime", "lime"],
+    "solution": ["f", "a", "h", "c", "j", "k", "i", "d", "n", "e", "g", "o", "l", "m", "b"],
+    "vehicles": [
+      {"id": "a", "color": "lime", "seats": 6, "length": 2, "col": 5, "row": 5, "facing": "S"},
+      {"id": "b", "color": "lime", "seats": 4, "length": 2, "col": 2, "row": 3, "facing": "N"},
+      {"id": "c", "color": "blue", "seats": 6, "length": 2, "col": 0, "row": 3, "facing": "W"},
+      {"id": "d", "color": "yellow", "seats": 4, "length": 2, "col": 0, "row": 1, "facing": "N"},
+      {"id": "e", "color": "red", "seats": 8, "length": 3, "col": 3, "row": 4, "facing": "N"},
+      {"id": "f", "color": "red", "seats": 4, "length": 2, "col": 5, "row": 6, "facing": "E"},
+      {"id": "g", "color": "purple", "seats": 4, "length": 2, "col": 4, "row": 3, "facing": "N"},
+      {"id": "h", "color": "blue", "seats": 8, "length": 3, "col": 7, "row": 0, "facing": "N"},
+      {"id": "i", "color": "red", "seats": 4, "length": 2, "col": 4, "row": 2, "facing": "E"},
+      {"id": "j", "color": "pink", "seats": 4, "length": 2, "col": 0, "row": 0, "facing": "W"},
+      {"id": "k", "color": "lime", "seats": 4, "length": 2, "col": 7, "row": 5, "facing": "S"},
+      {"id": "l", "color": "purple", "seats": 6, "length": 2, "col": 1, "row": 1, "facing": "N"},
+      {"id": "m", "color": "pink", "seats": 4, "length": 2, "col": 6, "row": 3, "facing": "N"},
+      {"id": "n", "color": "lime", "seats": 6, "length": 2, "col": 2, "row": 0, "facing": "W"},
+      {"id": "o", "color": "blue", "seats": 6, "length": 2, "col": 5, "row": 0, "facing": "N"}
     ]
   },
   {
     "id": 10,
-    "title": "借位让道",
-    "tip": "有空周转位时，车库车可以空跑让道。让挡在前面的四座车挪个位置。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "red", "blue", "blue", "blue", "blue"],
-      ["green", "green", "yellow", "yellow"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "blue", "seats": 4}, {"id": "1-2", "color": "red", "seats": 2}],
-      [{"id": "2-1", "color": "green", "seats": 2}],
-      [{"id": "3-1", "color": "yellow", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "3-1", "first": 0},
-      {"vehicleId": "1-1", "first": 0}
+    "title": "狭路并行",
+    "tip": "车多位少，提前留意排在队首后面的颜色。",
+    "berths": 3,
+    "queue": ["blue", "blue", "blue", "blue", "blue", "red", "red", "red", "blue", "red", "red", "red", "red", "red", "red", "red", "purple", "purple", "purple", "purple", "pink", "pink", "purple", "purple", "purple", "purple", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "blue", "blue", "pink", "pink", "pink", "pink", "yellow", "yellow", "blue", "blue", "yellow", "yellow", "yellow", "red", "red", "red", "yellow", "yellow", "yellow", "blue", "blue", "blue", "blue", "red", "yellow", "yellow", "yellow", "yellow", "lime", "lime", "lime", "yellow", "yellow", "blue", "blue", "lime", "red", "red", "red", "blue", "blue", "purple", "purple", "purple", "purple", "red"],
+    "solution": ["m", "d", "e", "l", "i", "c", "j", "f", "a", "b", "h", "o", "n", "p", "g", "k"],
+    "vehicles": [
+      {"id": "a", "color": "blue", "seats": 4, "length": 2, "col": 4, "row": 2, "facing": "E"},
+      {"id": "b", "color": "red", "seats": 4, "length": 2, "col": 6, "row": 6, "facing": "E"},
+      {"id": "c", "color": "yellow", "seats": 6, "length": 2, "col": 7, "row": 6, "facing": "S"},
+      {"id": "d", "color": "red", "seats": 6, "length": 2, "col": 1, "row": 4, "facing": "W"},
+      {"id": "e", "color": "red", "seats": 4, "length": 2, "col": 0, "row": 0, "facing": "N"},
+      {"id": "f", "color": "yellow", "seats": 4, "length": 2, "col": 2, "row": 1, "facing": "N"},
+      {"id": "g", "color": "red", "seats": 4, "length": 2, "col": 5, "row": 3, "facing": "N"},
+      {"id": "h", "color": "yellow", "seats": 6, "length": 2, "col": 6, "row": 4, "facing": "S"},
+      {"id": "i", "color": "pink", "seats": 6, "length": 2, "col": 2, "row": 0, "facing": "W"},
+      {"id": "j", "color": "blue", "seats": 4, "length": 2, "col": 6, "row": 2, "facing": "E"},
+      {"id": "k", "color": "purple", "seats": 4, "length": 2, "col": 1, "row": 3, "facing": "E"},
+      {"id": "l", "color": "purple", "seats": 8, "length": 3, "col": 4, "row": 5, "facing": "S"},
+      {"id": "m", "color": "blue", "seats": 6, "length": 2, "col": 0, "row": 6, "facing": "S"},
+      {"id": "n", "color": "yellow", "seats": 4, "length": 2, "col": 5, "row": 0, "facing": "E"},
+      {"id": "o", "color": "blue", "seats": 4, "length": 2, "col": 7, "row": 1, "facing": "S"},
+      {"id": "p", "color": "lime", "seats": 4, "length": 2, "col": 2, "row": 6, "facing": "E"}
     ]
   },
   {
     "id": 11,
-    "title": "四座过桥",
-    "tip": "四座车需要更多同色乘客。算上已经上车的人，再决定先去哪一站。",
-    "transferCapacity": 2,
-    "queues": [
-      ["yellow", "red", "red", "red", "blue", "blue", "green", "green", "blue", "yellow", "yellow"],
-      ["yellow", "blue", "green", "green", "green", "red", "red", "red", "blue", "blue", "green"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "yellow", "seats": 4}, {"id": "1-2", "color": "red", "seats": 3}, {"id": "1-3", "color": "green", "seats": 3}],
-      [{"id": "2-1", "color": "blue", "seats": 4}, {"id": "2-2", "color": "red", "seats": 3}],
-      [{"id": "3-1", "color": "green", "seats": 3}, {"id": "3-2", "color": "blue", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "3-1", "first": 1},
-      {"vehicleId": "2-2", "first": 0},
-      {"vehicleId": "3-2", "first": 0},
-      {"vehicleId": "1-3", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "1-1", "first": 0}
+    "title": "入夜之前",
+    "tip": "五个泊位也会停满，优先派能带动后续队列的车。",
+    "berths": 5,
+    "queue": ["pink", "pink", "pink", "pink", "pink", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "pink", "pink", "pink", "pink", "pink", "red", "red", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "red", "red", "lime", "red", "red", "yellow", "yellow", "yellow", "yellow", "yellow", "yellow", "blue", "purple", "purple", "purple", "purple", "purple", "purple", "lime", "lime", "lime", "lime", "lime", "purple", "purple", "purple", "red", "red", "red", "red", "blue", "blue", "blue", "blue", "purple", "purple", "purple", "red", "red", "red", "red", "red", "red", "pink", "pink", "pink", "red", "red", "red", "blue", "blue", "blue", "blue", "blue", "pink", "pink", "lime", "lime", "lime", "lime", "lime", "red", "blue", "pink", "pink", "pink", "pink", "pink", "lime", "lime", "lime"],
+    "solution": ["l", "e", "d", "c", "o", "g", "b", "f", "k", "i", "p", "q", "h", "j", "r", "a", "n", "m"],
+    "vehicles": [
+      {"id": "a", "color": "blue", "seats": 6, "length": 2, "col": 6, "row": 6, "facing": "W"},
+      {"id": "b", "color": "yellow", "seats": 6, "length": 2, "col": 3, "row": 1, "facing": "W"},
+      {"id": "c", "color": "red", "seats": 6, "length": 2, "col": 3, "row": 3, "facing": "E"},
+      {"id": "d", "color": "pink", "seats": 4, "length": 2, "col": 0, "row": 2, "facing": "W"},
+      {"id": "e", "color": "yellow", "seats": 8, "length": 3, "col": 5, "row": 1, "facing": "N"},
+      {"id": "f", "color": "lime", "seats": 6, "length": 2, "col": 1, "row": 0, "facing": "W"},
+      {"id": "g", "color": "blue", "seats": 4, "length": 2, "col": 1, "row": 4, "facing": "W"},
+      {"id": "h", "color": "red", "seats": 6, "length": 2, "col": 5, "row": 4, "facing": "E"},
+      {"id": "i", "color": "blue", "seats": 6, "length": 2, "col": 6, "row": 2, "facing": "W"},
+      {"id": "j", "color": "pink", "seats": 4, "length": 2, "col": 1, "row": 5, "facing": "N"},
+      {"id": "k", "color": "red", "seats": 4, "length": 2, "col": 2, "row": 2, "facing": "W"},
+      {"id": "l", "color": "pink", "seats": 6, "length": 2, "col": 0, "row": 6, "facing": "S"},
+      {"id": "m", "color": "lime", "seats": 8, "length": 3, "col": 4, "row": 5, "facing": "W"},
+      {"id": "n", "color": "pink", "seats": 6, "length": 2, "col": 7, "row": 1, "facing": "S"},
+      {"id": "o", "color": "blue", "seats": 4, "length": 2, "col": 0, "row": 3, "facing": "N"},
+      {"id": "p", "color": "purple", "seats": 6, "length": 2, "col": 3, "row": 4, "facing": "N"},
+      {"id": "q", "color": "purple", "seats": 6, "length": 2, "col": 7, "row": 4, "facing": "E"},
+      {"id": "r", "color": "red", "seats": 4, "length": 2, "col": 2, "row": 5, "facing": "N"}
     ]
   },
   {
     "id": 12,
-    "title": "小城末班车",
-    "tip": "两站都是红色队首。四座红车先去哪边，会决定蓝车能不能出发。",
-    "transferCapacity": 1,
-    "queues": [
-      ["red", "red", "red", "blue", "blue", "blue", "blue", "green", "green", "yellow"],
-      ["red", "red", "red", "red", "yellow", "yellow", "yellow", "green", "green"]
-    ],
-    "lanes": [
-      [{"id": "1-1", "color": "red", "seats": 4}, {"id": "1-2", "color": "blue", "seats": 4}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 3}],
-      [{"id": "2-1", "color": "yellow", "seats": 4}],
-      [{"id": "3-1", "color": "green", "seats": 2}]
-    ],
-    "solution": [
-      {"vehicleId": "1-1", "first": 0},
-      {"vehicleId": "1-2", "first": 0},
-      {"vehicleId": "1-3", "first": 0},
-      {"vehicleId": "1-4", "first": 0},
-      {"vehicleId": "2-1", "first": 0},
-      {"vehicleId": "3-1", "first": 0}
+    "title": "最后一班",
+    "tip": "车场已满。预留泊位，让候车的几批乘客接连离开。",
+    "berths": 3,
+    "queue": ["blue", "blue", "blue", "yellow", "blue", "blue", "blue", "blue", "blue", "red", "red", "red", "yellow", "yellow", "yellow", "purple", "purple", "purple", "purple", "purple", "red", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "lime", "red", "red", "red", "purple", "purple", "purple", "yellow", "yellow", "yellow", "red", "lime", "yellow", "yellow", "yellow", "yellow", "lime", "lime", "lime", "red", "red", "red", "red", "red", "red", "yellow", "yellow", "yellow", "purple", "purple", "purple", "purple", "blue", "blue", "blue", "blue", "blue", "blue", "blue", "red", "red", "blue", "red", "red", "red", "red", "red", "purple", "purple", "purple", "purple", "purple", "red", "red", "red", "blue", "blue", "blue", "purple", "purple", "purple", "pink", "pink", "pink", "blue", "blue", "blue", "red", "red", "pink", "pink", "pink", "pink", "pink", "red", "red", "pink", "pink"],
+    "solution": ["e", "m", "l", "k", "d", "c", "j", "r", "h", "o", "s", "q", "b", "n", "i", "p", "a", "f", "g"],
+    "vehicles": [
+      {"id": "a", "color": "pink", "seats": 4, "length": 2, "col": 5, "row": 1, "facing": "W"},
+      {"id": "b", "color": "red", "seats": 6, "length": 2, "col": 2, "row": 3, "facing": "W"},
+      {"id": "c", "color": "red", "seats": 6, "length": 2, "col": 7, "row": 3, "facing": "S"},
+      {"id": "d", "color": "lime", "seats": 8, "length": 3, "col": 0, "row": 6, "facing": "S"},
+      {"id": "e", "color": "blue", "seats": 8, "length": 3, "col": 7, "row": 6, "facing": "S"},
+      {"id": "f", "color": "red", "seats": 4, "length": 2, "col": 6, "row": 2, "facing": "N"},
+      {"id": "g", "color": "pink", "seats": 6, "length": 2, "col": 3, "row": 4, "facing": "N"},
+      {"id": "h", "color": "yellow", "seats": 4, "length": 2, "col": 1, "row": 4, "facing": "S"},
+      {"id": "i", "color": "purple", "seats": 8, "length": 3, "col": 2, "row": 1, "facing": "W"},
+      {"id": "j", "color": "yellow", "seats": 6, "length": 2, "col": 1, "row": 6, "facing": "W"},
+      {"id": "k", "color": "purple", "seats": 8, "length": 3, "col": 5, "row": 4, "facing": "S"},
+      {"id": "l", "color": "red", "seats": 4, "length": 2, "col": 5, "row": 5, "facing": "E"},
+      {"id": "m", "color": "yellow", "seats": 4, "length": 2, "col": 6, "row": 5, "facing": "S"},
+      {"id": "n", "color": "red", "seats": 4, "length": 2, "col": 0, "row": 1, "facing": "S"},
+      {"id": "o", "color": "red", "seats": 4, "length": 2, "col": 4, "row": 4, "facing": "S"},
+      {"id": "p", "color": "blue", "seats": 6, "length": 2, "col": 2, "row": 0, "facing": "W"},
+      {"id": "q", "color": "blue", "seats": 8, "length": 3, "col": 1, "row": 2, "facing": "W"},
+      {"id": "r", "color": "lime", "seats": 4, "length": 2, "col": 7, "row": 0, "facing": "E"},
+      {"id": "s", "color": "purple", "seats": 4, "length": 2, "col": 0, "row": 3, "facing": "S"}
     ]
   }
 ]

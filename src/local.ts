@@ -18,16 +18,16 @@ export function writeLocal(key: string, value: unknown) {
 }
 
 type RecordedEvent = { type: string; level: number; at: string; detail?: object }
-const events = readLocal<RecordedEvent[]>('events', [])
+const events = readLocal<RecordedEvent[]>('arcade-events', [])
 
 export function record(type: string, level: number, detail?: object) {
   events.push({ type, level, at: new Date().toISOString(), detail })
   if (events.length > 1000) events.shift()
-  writeLocal('events', events)
+  writeLocal('arcade-events', events)
 }
 
 export function exportEvents() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, events }, null, 2)], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 2, events }, null, 2)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
   link.download = 'city-bus-color-playtest.json'
@@ -46,16 +46,21 @@ export function enableAudio() {
   }
 }
 
-export function sound(type: 'board' | 'depart', muted: boolean) {
+export function sound(type: 'board' | 'depart' | 'tap' | 'blocked', muted: boolean) {
   if (muted || audio?.state !== 'running' || document.hidden) return
   const now = audio.currentTime
-  const notes = type === 'board' ? [660] : [440, 659, 880]
+  const notes = {
+    board: [750],
+    depart: [523, 659, 880],
+    tap: [330, 465],
+    blocked: [175, 130],
+  }[type]
   notes.forEach((frequency, index) => {
     if (!audio) return
     const start = now + index * 0.044
     const oscillator = audio.createOscillator()
     const gain = audio.createGain()
-    oscillator.type = 'sine'
+    oscillator.type = type === 'blocked' ? 'triangle' : 'sine'
     oscillator.frequency.value = frequency
     gain.gain.setValueAtTime(0.0001, start)
     gain.gain.exponentialRampToValueAtTime(0.13, start + 0.012)
