@@ -1,0 +1,272 @@
+[
+  {
+    "id": 1,
+    "title": "第一趟接驳",
+    "tip": "点亮起的红车，再选择 A 站先。相同颜色和图形的乘客会自动上车。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "red"],
+      ["blue", "blue"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "blue", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "2-1", "first": 1}
+    ]
+  },
+  {
+    "id": 2,
+    "title": "周转一下",
+    "tip": "小车没坐满会回周转位。等下一位同色乘客排到队首，再派它出发。",
+    "transferCapacity": 1,
+    "queues": [
+      ["blue", "red", "red", "blue"],
+      ["green", "green"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "blue", "seats": 2}, {"id": "1-2", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "green", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "1-1", "first": 0}
+    ]
+  },
+  {
+    "id": 3,
+    "title": "先发哪边",
+    "tip": "两站的队首都是红色。想想哪一边的红色乘客挡住了下一辆车。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "red", "blue", "blue", "green", "green"],
+      ["red", "red", "yellow", "yellow"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 2}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "1-3", "first": 0},
+      {"vehicleId": "1-4", "first": 1},
+      {"vehicleId": "2-1", "first": 1}
+    ]
+  },
+  {
+    "id": 4,
+    "title": "两站拼座",
+    "tip": "首站没坐满时，接驳车会再去另一站。看看哪辆车可以一次从两站接满。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "blue", "blue", "green"],
+      ["red", "green", "blue", "yellow", "yellow"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 3}],
+      [{"id": "2-1", "color": "green", "seats": 2}, {"id": "2-2", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-2", "first": 0}
+    ]
+  },
+  {
+    "id": 5,
+    "title": "穿过旧街",
+    "tip": "先看清队首，再看车道后面。周转位只有一个。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "red", "blue", "green", "green", "blue"],
+      ["red", "red", "yellow", "yellow", "green", "green", "blue", "blue"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 2}, {"id": "1-2", "color": "blue", "seats": 2}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "green", "seats": 2}, {"id": "2-3", "color": "blue", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "1-3", "first": 0},
+      {"vehicleId": "1-4", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "2-2", "first": 0},
+      {"vehicleId": "2-3", "first": 0},
+      {"vehicleId": "1-2", "first": 0}
+    ]
+  },
+  {
+    "id": 6,
+    "title": "第三条车道",
+    "tip": "现在有三条车道。三座车多出一个座位，出发前可以看预览。",
+    "transferCapacity": 1,
+    "queues": [
+      ["blue", "blue", "blue", "red", "red", "green"],
+      ["yellow", "yellow", "red", "green", "green"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "green", "seats": 3}],
+      [{"id": "2-1", "color": "red", "seats": 3}],
+      [{"id": "3-1", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "3-1", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0}
+    ]
+  },
+  {
+    "id": 7,
+    "title": "河岸换乘",
+    "tip": "让有乘客的半满车先回周转位，腾出来的车道会露出新车。",
+    "transferCapacity": 1,
+    "queues": [
+      ["blue", "yellow", "yellow", "red", "red", "blue", "green", "green"],
+      ["blue", "yellow", "red", "red", "green"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "yellow", "seats": 3}, {"id": "2-2", "color": "green", "seats": 3}],
+      [{"id": "3-1", "color": "red", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "3-1", "first": 0},
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "2-2", "first": 0}
+    ]
+  },
+  {
+    "id": 8,
+    "title": "环岛交会",
+    "tip": "两个周转位可暂存车辆。注意下一辆车开出来时，哪个队首已经换色。",
+    "transferCapacity": 2,
+    "queues": [
+      ["red", "red", "blue", "yellow", "yellow", "green", "green", "blue", "red"],
+      ["red", "blue", "blue", "green", "green", "yellow", "yellow", "red"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 3}, {"id": "1-2", "color": "blue", "seats": 2}],
+      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "green", "seats": 2}, {"id": "2-3", "color": "red", "seats": 2}],
+      [{"id": "3-1", "color": "green", "seats": 2}, {"id": "3-2", "color": "blue", "seats": 2}, {"id": "3-3", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "3-1", "first": 0},
+      {"vehicleId": "3-2", "first": 0},
+      {"vehicleId": "2-2", "first": 0},
+      {"vehicleId": "3-3", "first": 0},
+      {"vehicleId": "2-3", "first": 0}
+    ]
+  },
+  {
+    "id": 9,
+    "title": "收班之前",
+    "tip": "先安排能满载的车，给需要跨两站补座的小车留空间。",
+    "transferCapacity": 2,
+    "queues": [
+      ["blue", "red", "red", "green", "green", "yellow", "yellow", "blue", "red"],
+      ["blue", "blue", "red", "yellow", "yellow", "red", "green", "green", "blue", "blue"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "blue", "seats": 3}, {"id": "1-2", "color": "red", "seats": 3}, {"id": "1-3", "color": "green", "seats": 2}],
+      [{"id": "2-1", "color": "yellow", "seats": 2}, {"id": "2-2", "color": "blue", "seats": 3}],
+      [{"id": "3-1", "color": "red", "seats": 2}, {"id": "3-2", "color": "green", "seats": 2}, {"id": "3-3", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "1-3", "first": 0},
+      {"vehicleId": "2-1", "first": 1},
+      {"vehicleId": "3-1", "first": 0},
+      {"vehicleId": "3-2", "first": 0},
+      {"vehicleId": "3-3", "first": 0},
+      {"vehicleId": "2-2", "first": 0},
+      {"vehicleId": "3-1", "first": 0}
+    ]
+  },
+  {
+    "id": 10,
+    "title": "借位让道",
+    "tip": "有空周转位时，车库车可以空跑让道。让挡在前面的四座车挪个位置。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "red", "blue", "blue", "blue", "blue"],
+      ["green", "green", "yellow", "yellow"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "blue", "seats": 4}, {"id": "1-2", "color": "red", "seats": 2}],
+      [{"id": "2-1", "color": "green", "seats": 2}],
+      [{"id": "3-1", "color": "yellow", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "3-1", "first": 0},
+      {"vehicleId": "1-1", "first": 0}
+    ]
+  },
+  {
+    "id": 11,
+    "title": "四座过桥",
+    "tip": "四座车需要更多同色乘客。算上已经上车的人，再决定先去哪一站。",
+    "transferCapacity": 2,
+    "queues": [
+      ["yellow", "red", "red", "red", "blue", "blue", "green", "green", "blue", "yellow", "yellow"],
+      ["yellow", "blue", "green", "green", "green", "red", "red", "red", "blue", "blue", "green"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "yellow", "seats": 4}, {"id": "1-2", "color": "red", "seats": 3}, {"id": "1-3", "color": "green", "seats": 3}],
+      [{"id": "2-1", "color": "blue", "seats": 4}, {"id": "2-2", "color": "red", "seats": 3}],
+      [{"id": "3-1", "color": "green", "seats": 3}, {"id": "3-2", "color": "blue", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "3-1", "first": 1},
+      {"vehicleId": "2-2", "first": 0},
+      {"vehicleId": "3-2", "first": 0},
+      {"vehicleId": "1-3", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "1-1", "first": 0}
+    ]
+  },
+  {
+    "id": 12,
+    "title": "小城末班车",
+    "tip": "两站都是红色队首。四座红车先去哪边，会决定蓝车能不能出发。",
+    "transferCapacity": 1,
+    "queues": [
+      ["red", "red", "red", "blue", "blue", "blue", "blue", "green", "green", "yellow"],
+      ["red", "red", "red", "red", "yellow", "yellow", "yellow", "green", "green"]
+    ],
+    "lanes": [
+      [{"id": "1-1", "color": "red", "seats": 4}, {"id": "1-2", "color": "blue", "seats": 4}, {"id": "1-3", "color": "green", "seats": 2}, {"id": "1-4", "color": "red", "seats": 3}],
+      [{"id": "2-1", "color": "yellow", "seats": 4}],
+      [{"id": "3-1", "color": "green", "seats": 2}]
+    ],
+    "solution": [
+      {"vehicleId": "1-1", "first": 0},
+      {"vehicleId": "1-2", "first": 0},
+      {"vehicleId": "1-3", "first": 0},
+      {"vehicleId": "1-4", "first": 0},
+      {"vehicleId": "2-1", "first": 0},
+      {"vehicleId": "3-1", "first": 0}
+    ]
+  }
+]
