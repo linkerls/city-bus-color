@@ -4,7 +4,7 @@ import { colors, columns, directions, footprint, initialState, outcome, prepareD
 import { solve } from './solve'
 
 const levels = data as Level[]
-assert.equal(levels.length, 12)
+assert.equal(levels.length, 20)
 
 for (const [index, level] of levels.entries()) {
   const label = `第 ${level.id} 关 ${level.title}`
@@ -27,7 +27,7 @@ for (const [index, level] of levels.entries()) {
     const capacity = level.vehicles.filter(vehicle => vehicle.color === color).reduce((sum, vehicle) => sum + vehicle.seats, 0)
     assert.equal(level.queue.filter(passenger => passenger === color).length, capacity, `${label} 的 ${color} 座位数不匹配`)
   }
-  let state = initialState(level)
+  let state = initialState(level, true)
   for (const id of level.solution) {
     assert.equal(outcome(level, state), 'playing', label)
     const result = prepareDispatch(level, state, id)

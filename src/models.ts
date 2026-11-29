@@ -83,12 +83,31 @@ function roofTexture(color: Color, remaining: number) {
 
 const wheelGeometry = new T.CylinderGeometry(.183, .183, .11, 12).rotateZ(Math.PI / 2)
 
-export function makeBus(vehicle: Vehicle) {
+const coachGeometries = new Map<string, T.BufferGeometry>()
+const coachMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .045 })
+
+function paintVertices(geometry: T.BufferGeometry, color: T.Color) {
+  const values = new Float32Array(geometry.attributes.position.count * 3)
+  for (let index = 0; index < values.length; index += 3) color.toArray(values, index)
+  geometry.setAttribute('color', new T.BufferAttribute(values, 3))
+}
+
+export function batchMesh(parts: T.Mesh[], surface: T.MeshStandardMaterial) {
+  const geometries = parts.map(part => {
+    part.updateMatrix()
+    const geometry = (part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone()).applyMatrix4(part.matrix)
+    paintVertices(geometry, (part.material as T.MeshStandardMaterial).color)
+    return geometry
+  })
+  const merged = mergeGeometries(geometries)
+  geometries.forEach(geometry => geometry.dispose())
+  return new T.Mesh(merged, surface)
+}
+
+function buildCoach(vehicle: Vehicle, length: number) {
   const paint = palette[vehicle.color]
-  const length = vehicle.length === 3 ? 2.77 : vehicle.seats === 6 ? 2.02 : 1.72
   const bus = new T.Group()
   const body = box(.83, .49, length, paint.body, 0, .43, 0, .115)
-  body.castShadow = true
   bus.add(body, box(.79, .14, length * .94, paint.dark, 0, .24, 0))
   bus.add(box(.76, .10, length * .79, paint.light, 0, .746, .075))
   bus.add(box(.81, .23, length - .25, '#16394e', 0, .622, -.018, .09))
@@ -113,10 +132,25 @@ export function makeBus(vehicle: Vehicle) {
     bus.add(box(.114, .065, .049, '#ff6e5c', side * .275, .412, length / 2 + .004))
     bus.add(box(.022, .045, length * .65, paint.light, side * .414, .463, .017))
   }
+  return batchMesh(bus.children as T.Mesh[], coachMaterial).geometry
+}
+
+export function makeBus(vehicle: Vehicle, scenery = false) {
+  const length = vehicle.length === 3 ? 2.77 : vehicle.seats === 6 ? 2.02 : 1.72
+  const key = `${vehicle.color}/${vehicle.seats}`
+  let geometry = coachGeometries.get(key)
+  if (!geometry) {
+    geometry = buildCoach(vehicle, length)
+    coachGeometries.set(key, geometry)
+  }
+  const bus = new T.Group()
+  const body = new T.Mesh(geometry, coachMaterial)
+  body.castShadow = !scenery
+  bus.add(body)
   const decal = new T.Mesh(roofPlane, new T.MeshBasicMaterial({ map: roofTexture(vehicle.color, vehicle.seats), transparent: true, depthWrite: false }))
   decal.rotation.x = -Math.PI / 2
   decal.position.set(0, .828, .021)
-  bus.add(decal)
+  if (!scenery) bus.add(decal)
 
   return {
     appearance: bus,
@@ -132,6 +166,25 @@ export type BusModel = ReturnType<typeof makeBus>
 
 const people = new Map<Color, T.BufferGeometry>()
 const personMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: .47 })
+const walkClock = { value: 0 }
+const walkStrength = { value: 0 }
+
+export function setWalkCycle(time: number, active: boolean) {
+  walkClock.value = time
+  walkStrength.value = active ? 1 : 0
+}
+
+personMaterial.onBeforeCompile = shader => {
+  shader.uniforms.walkClock = walkClock
+  shader.uniforms.walkStrength = walkStrength
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float walkClock;\nuniform float walkStrength;\nattribute float stride;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      float gait = sin(walkClock * 10.0 + modelMatrix[3].x * 1.9 + modelMatrix[3].z * 0.8);
+      transformed.z += gait * stride * 0.096 * walkStrength;
+      transformed.y += max(0.0, gait * stride) * 0.044 * walkStrength;
+    `)
+}
 
 function personGeometry(color: Color) {
   const paint = palette[color]
@@ -143,13 +196,12 @@ function personGeometry(color: Color) {
     { position: [-.052, .434, -.124], scale: [.019, .024, .017], color: paint.dark },
     { position: [.052, .434, -.124], scale: [.019, .024, .017], color: paint.dark },
   ]
-  const geometries = parts.map(part => {
+  const geometries = parts.map((part, index) => {
     const shape = new T.SphereGeometry(1, 9, 7).scale(part.scale[0], part.scale[1], part.scale[2])
       .translate(part.position[0], part.position[1], part.position[2])
-    const color = new T.Color(part.color)
-    const data = new Float32Array(shape.attributes.position.count * 3)
-    for (let index = 0; index < data.length; index += 3) color.toArray(data, index)
-    shape.setAttribute('color', new T.BufferAttribute(data, 3))
+    paintVertices(shape, new T.Color(part.color))
+    const stride = new Float32Array(shape.attributes.position.count).fill(index === 2 ? -1 : index === 3 ? 1 : 0)
+    shape.setAttribute('stride', new T.BufferAttribute(stride, 1))
     return shape
   })
   const geometry = mergeGeometries(geometries)

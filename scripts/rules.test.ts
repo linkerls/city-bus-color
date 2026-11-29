@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import data from '../src/levels.json'
-import { footprint, initialState, obstruction, outcome, prepareDispatch, type Level, type State } from '../src/rules'
+import { footprint, initialState, obstruction, outcome, prepareDispatch, unlockBerth, type Level, type State } from '../src/rules'
 import { solve } from './solve'
 
 const levels = data as Level[]
@@ -105,4 +105,29 @@ test('第 3 关增加车辆、车型和泊位，且通关需要用到新增泊�
   assert.equal(new Set(rush.vehicles.map(vehicle => vehicle.seats)).size, 3)
   assert.equal(solve(rush).status, 'solved')
   assert.equal(solve({ ...rush, berths: rush.berths - 1 }).status, 'unsolvable')
+})
+
+test('锁定泊位不参与发车，解锁指定泊位后可继续疏散', () => {
+  const start = initialState(first, true)
+  const parked = dispatch(first, start, 'b').state
+  const congested = dispatch(first, parked, 'e').state
+  assert.equal(outcome(first, congested), 'blocked')
+  assert.equal(congested.berths[2], 'locked')
+  const reopened = unlockBerth(congested, 2)
+  assert.equal(outcome(first, reopened), 'playing')
+  assert.equal(dispatch(first, reopened, 'a').slot, 2)
+  assert.equal(congested.berths[2], 'locked')
+  assert.equal(unlockBerth(reopened, 2), reopened)
+})
+
+test('可单独解锁两个奖励泊位中的第二个，且锁定泊位不妨碍通关', () => {
+  const level = levels[7]
+  const start = initialState(level, true)
+  const reopened = unlockBerth(start, level.berths + 1)
+  assert.deepEqual(reopened.berths.slice(-2), ['locked', null])
+
+  let state = start
+  for (const id of level.solution) state = dispatch(level, state, id).state
+  assert.deepEqual(state.berths.slice(-2), ['locked', 'locked'])
+  assert.equal(outcome(level, state), 'won')
 })

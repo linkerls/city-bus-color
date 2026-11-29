@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, groundLabel, makeBus, makePerson, material, palette, type BusModel } from './models'
+import { batchMesh, box, groundLabel, makeBus, makePerson, material, palette, setWalkCycle, type BusModel } from './models'
 import { directions, type Color, type Level, type State, type Vehicle } from './rules'
 
 const step = 1.13
@@ -8,13 +8,14 @@ const startZ = .96
 const berthZ = -1.65
 const aisleZ = .14
 const yaw: Record<Vehicle['facing'], number> = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 }
-const queueTrack = new T.CatmullRomCurve3([
-  [0, -3.52], [2.45, -3.58], [3.65, -4.32], [4.04, -5.65], [3.61, -6.89],
-  [2.42, -7.38], [.25, -7.38], [-2.54, -7.38], [-3.91, -6.68], [-4.02, -5.35],
-  [-3.25, -4.43], [-1.58, -4.35],
-].map(([x, z]) => new T.Vector3(x, .01, z)))
-const queueLength = queueTrack.getLength()
-const shown = Math.floor(queueLength / .35) + 1
+const queueTracks = [-1, 1].map(side => new T.CatmullRomCurve3([
+  [.38, -3.55], [1.55, -3.78], [2.85, -4.10], [3.55, -4.93], [3.55, -5.98],
+  [3.10, -6.86], [3.95, -7.61], [5.10, -7.42], [7.40, -7.10],
+].map(([x, z]) => new T.Vector3(x * side, .012, z))))
+const queueLengths = queueTracks.map(track => track.getLength())
+const spacing = .375
+const visibleRiders = (Math.floor(Math.min(...queueLengths) / spacing) + 1) * 2
+type Rider = { body: T.Mesh; index: number; distance: number }
 
 function yardPoint(vehicle: Vehicle) {
   const [dx, dz] = directions[vehicle.facing]
@@ -22,7 +23,8 @@ function yardPoint(vehicle: Vehicle) {
     startZ + (vehicle.row - dz * (vehicle.length - 1) / 2) * step)
 }
 
-const dockX = (slot: number, total: number) => (slot - (total - 1) / 2) * 1.63
+const dockSpacing = (total: number) => Math.min(1.63, 9.13 / total)
+const dockX = (slot: number, total: number) => (slot - (total - 1) / 2) * dockSpacing(total)
 const eased = (t: number) => t * t * (3 - 2 * t)
 const fast = (t: number) => 1 - (1 - t) ** 2
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -44,21 +46,32 @@ function tween(duration: number, update: (t: number) => void) {
   })
 }
 
-function trackPosition(index: number) {
-  return queueTrack.getPointAt(Math.min(1, Math.max(0, index * .35 / queueLength)))
+function queueDistance(index: number, cursor: number) {
+  return Math.floor((index - cursor) / 2) * spacing
+}
+
+function placeRider(rider: Rider, distance: number) {
+  rider.distance = distance
+  const lane = rider.index % 2
+  const path = queueTracks[lane]
+  const progress = Math.min(1, distance / queueLengths[lane])
+  const direction = path.getTangentAt(progress)
+  path.getPointAt(progress, rider.body.position)
+  if (progress === 1) rider.body.position.addScaledVector(direction, distance - queueLengths[lane])
+  rider.body.rotation.y = Math.atan2(direction.x, direction.z)
 }
 
 function roadDash(x: number, z: number, w: number, d: number, color = '#8fa8b1') {
   return box(w, .01, d, color, x, .013, z, .008)
 }
 
-function makeTrack() {
+function makeTrack(track: T.CatmullRomCurve3) {
   const vertices: number[] = []
   const triangles: number[] = []
   for (let i = 0; i <= 116; i++) {
     const t = i / 116
-    const p = queueTrack.getPointAt(t)
-    const v = queueTrack.getTangentAt(t)
+    const p = track.getPointAt(t)
+    const v = track.getTangentAt(t)
     for (const side of [-1, 1]) vertices.push(p.x + v.z * .40 * side, .027, p.z - v.x * .40 * side)
     if (i < 116) triangles.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3)
   }
@@ -66,7 +79,7 @@ function makeTrack() {
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   geometry.setIndex(triangles)
   geometry.computeVertexNormals()
-  return new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#fbefc9', side: T.DoubleSide }))
+  return new T.Mesh(geometry, new T.MeshStandardMaterial({ color: '#f3dba9', side: T.DoubleSide }))
 }
 
 function island(scene: T.Scene, x: number, z: number, seed: number) {
@@ -86,29 +99,30 @@ function island(scene: T.Scene, x: number, z: number, seed: number) {
 }
 
 function makeTown(scene: T.Scene) {
-  scene.background = new T.Color('#96cfbb')
-  const slab = box(12.3, .27, 17.98, '#a8d7be', 0, -.22, .02, .20)
+  scene.background = new T.Color('#193a42')
+  const slab = box(12.3, .27, 17.98, '#8ab9ac', 0, -.22, .02, .20)
   slab.receiveShadow = true
-  const garage = box(9.77, .14, 8.46, '#2f4659', 0, -.068, 4.39, .18)
+  const garage = box(9.77, .14, 8.46, '#253f52', 0, -.068, 4.39, .18)
   garage.receiveShadow = true
-  const street = box(12.2, .14, 3.85, '#385164', 0, -.069, -1.72, .18)
+  const street = box(12.2, .14, 3.85, '#354f5c', 0, -.069, -1.72, .18)
   street.receiveShadow = true
-  const plaza = box(9.54, .15, 4.87, '#dce8cb', 0, -.073, -5.63, .20)
+  const plaza = box(9.54, .15, 4.87, '#d8dfc6', 0, -.073, -5.63, .20)
   plaza.receiveShadow = true
-  scene.add(slab, garage, street, plaza, makeTrack())
-  for (const x of [-5.08, 5.08]) {
-    const road = box(.67, .12, 8.66, '#385164', x, -.067, 4.4)
+  scene.add(slab, garage, street, plaza, ...queueTracks.map(makeTrack))
+  const marks: T.Mesh[] = []
+  for (const x of [-5.42, 5.42]) {
+    const road = box(1.34, .12, 8.66, '#354f5c', x, -.067, 4.4)
     road.receiveShadow = true
     scene.add(road)
-    for (let z = .7; z < 8.7; z += .67) scene.add(roadDash(x, z, .04, .31, '#bcc7ba'))
+    for (let z = .7; z < 8.7; z += .67) marks.push(roadDash(x, z, .04, .31, '#bcc7ba'))
   }
   for (let x = -4.65; x <= 4.7; x += .39) {
-    scene.add(roadDash(x, .27, .22, .035))
-    scene.add(roadDash(x, 8.42, .23, .045))
+    marks.push(roadDash(x, .27, .22, .035))
+    marks.push(roadDash(x, 8.42, .23, .045))
   }
   for (let col = 0; col < 8; col++) {
     for (let row = 0; row < 7; row++) {
-      scene.add(roadDash((col - 3.5) * step, startZ + row * step, .043, .043, '#638496'))
+      marks.push(roadDash((col - 3.5) * step, startZ + row * step, .043, .043, '#638496'))
     }
   }
 
@@ -121,18 +135,19 @@ function makeTown(scene: T.Scene) {
   kiosk.add(base, glass, roof, box(2.99, .06, 1.42, '#3e9f91', 0, 1.055, 0, .06))
   for (let i = -3; i <= 3; i++) kiosk.add(box(.043, .46, .045, '#d8dfcc', i * .40, .54, .632))
   for (const x of [-1.10, 1.10]) kiosk.add(box(.12, .38, .105, '#fed88f', x, .49, .665))
-  const sign = groundLabel('BAY TERMINAL', 2.71, .64, '#ffedbd')
+  const sign = groundLabel('海湾接驳站', 2.66, .72, '#ffedbd')
   sign.position.set(0, 1.09, .09)
   kiosk.add(sign)
   scene.add(kiosk)
-  for (const [x, z, seed] of [[-4.99, -7.35, 0], [4.91, -7.10, 2], [-4.76, -4.28, 1], [4.88, -4.09, 3], [-3.21, -5.65, 3], [3, -5.44, 1]]) island(scene, x, z, seed)
-  for (const x of [-.9, -.6, -.3, 0, .3, .6, .9]) scene.add(roadDash(x, -3.17, .145, .36, '#fff0b3'))
+  for (const [x, z, seed] of [[-4.87, -6.51, 0], [4.87, -6.51, 2], [-4.67, -4.25, 1], [4.66, -4.25, 3], [-2.25, -5.62, 3], [2.23, -5.62, 1]]) island(scene, x, z, seed)
+  for (const x of [-.9, -.6, -.3, 0, .3, .6, .9]) marks.push(roadDash(x, -3.17, .145, .36, '#fff0b3'))
   const gate = groundLabel('PICKUP', 1.8, .35, '#f7e8bd')
   gate.position.set(0, .019, -2.84)
   scene.add(gate)
   for (const x of [-1.25, 1.25]) {
     scene.add(box(.13, .40, .13, '#efb85c', x, .21, -3.17))
   }
+  scene.add(batchMesh(marks, new T.MeshStandardMaterial({ vertexColors: true, roughness: .84 })))
 }
 
 export function createScene(canvas: HTMLCanvasElement) {
@@ -152,6 +167,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   scene.add(daylight, new T.HemisphereLight('#edfaff', '#6f798c', 2.15))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.10
   makeTown(scene)
@@ -159,16 +175,101 @@ export function createScene(canvas: HTMLCanvasElement) {
   const crowd = new T.Group()
   const fleet = new T.Group()
   const fx = new T.Group()
-  scene.add(parking, crowd, fleet, fx)
+  const waitingMarker = new T.Mesh(
+    new T.RingGeometry(.17, .25, 24),
+    new T.MeshBasicMaterial({ color: '#1c8969', side: T.DoubleSide }),
+  )
+  waitingMarker.rotation.x = -Math.PI / 2
+  waitingMarker.visible = false
+  scene.add(parking, crowd, fleet, fx, waitingMarker)
   const buses = new Map<string, BusModel>()
-  const riders: T.Mesh[] = []
+  const riders: Rider[] = []
   const slotLabels: ReturnType<typeof groundLabel>[] = []
-  let currentLevel: Level
-  let currentQueue: Color[] = []
-  let cursor = 0
+  const parkingSurface = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 })
+  const padGroups = new T.Group()
+  parking.add(padGroups)
+  const traffic = (['yellow', 'blue'] as const).map((color, index) => {
+    const model = makeBus({ id: '', color, seats: 4, length: 2, facing: index ? 'S' : 'N', col: 0, row: 0 }, true)
+    const van = model.appearance
+    van.scale.setScalar(.64)
+    van.rotation.y = index ? Math.PI : 0
+    scene.add(van)
+    return van
+  })
 
-  function paint() {
+  let currentLevel: Level
+  let slotLayout = ''
+  let totalSlots = 0
+  let cursor = -1
+  let reducedMotion = false
+  let animationCount = 0
+  let ambientFrame = 0
+  let lastPaint = performance.now()
+  let clock = 0
+
+  function paint(shadows = true) {
+    const now = performance.now()
+    const dt = reducedMotion || document.hidden ? 0 : Math.min(.075, (now - lastPaint) / 1000)
+    lastPaint = now
+    clock += dt
+    setWalkCycle(clock, !reducedMotion)
+    traffic.forEach((van, index) => {
+      const travel = (clock * 2.25 + index * 8.6 + 3.3) % 16.6
+      van.position.set(index ? 5.69 : -5.69, 0, index ? travel - 4.7 : 11.9 - travel)
+      van.visible = !reducedMotion && van.position.z > -.8 && van.position.z < 9.45
+    })
+
+    if (!animationCount) {
+      for (const rider of riders) {
+        const end = queueDistance(rider.index, cursor)
+        if (rider.distance > end) placeRider(rider, reducedMotion ? end : Math.max(end, rider.distance - dt * 2.35))
+        const stride = Math.sin(clock * 10 + rider.index * 1.23)
+        rider.body.position.y = .012 + (reducedMotion ? 0 : Math.abs(stride) * .047)
+        rider.body.rotation.z = reducedMotion ? 0 : stride * .12
+      }
+      let i = 0
+      for (const { appearance } of buses.values()) {
+        appearance.scale.y = reducedMotion ? 1 : 1 + .035 * Math.sin(clock * 6.5 + i++ * .93)
+      }
+    }
+    const next = riders[0]?.body
+    waitingMarker.visible = !!next
+    if (next) waitingMarker.position.copy(next.position).setY(.045)
+    if (shadows) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+  }
+
+  function ambient(now: number) {
+    ambientFrame = 0
+    if (reducedMotion || document.hidden) return
+    if (!animationCount && now - lastPaint >= 42) paint(false)
+    ambientFrame = requestAnimationFrame(ambient)
+  }
+
+  function setReducedMotion(value: boolean) {
+    reducedMotion = value
+    if (ambientFrame) cancelAnimationFrame(ambientFrame)
+    ambientFrame = 0
+    if (!value && !document.hidden) ambientFrame = requestAnimationFrame(ambient)
+    paint()
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (ambientFrame) cancelAnimationFrame(ambientFrame)
+    ambientFrame = 0
+    if (!reducedMotion && !document.hidden) {
+      lastPaint = performance.now()
+      ambientFrame = requestAnimationFrame(ambient)
+    }
+  })
+
+  async function animate(duration: number, update: (t: number) => void) {
+    animationCount++
+    try {
+      await tween(duration, update)
+    } finally {
+      animationCount--
+    }
   }
 
   function resize() {
@@ -186,20 +287,60 @@ export function createScene(canvas: HTMLCanvasElement) {
     paint()
   }
 
-  function fillCrowd(count: number) {
-    for (let index = 0; index < Math.min(shown, count); index++) {
-      if (riders[index]) continue
-      const color = currentQueue[cursor + index]
-      if (!color) break
-      const person = makePerson(color)
-      person.position.copy(trackPosition(index))
-      person.rotation.y = Math.PI + index % 3 * .15
-      crowd.add(person)
-      riders[index] = person
+  function fillCrowd(previousCursor: number, arriving = false) {
+    const limit = Math.min(currentLevel.queue.length, cursor + visibleRiders)
+    const start = (riders.at(-1)?.index ?? cursor - 1) + 1
+    for (let index = start; index < limit; index++) {
+      const body = makePerson(currentLevel.queue[index])
+      const rider = { body, index, distance: 0 }
+      const approach = arriving && !reducedMotion ? .86 + .02 * (index - cursor) : 0
+      placeRider(rider, queueDistance(index, previousCursor) + approach)
+      crowd.add(body)
+      riders.push(rider)
     }
   }
 
-  function sync(level: Level, state: State) {
+  function syncBerths(state: State) {
+    const layout = state.berths.map(slot => slot === 'locked' ? '1' : '0').join('')
+    if (layout === slotLayout) return
+    slotLayout = layout
+    totalSlots = state.berths.length
+    for (const child of padGroups.children) (child as T.Mesh).geometry.dispose()
+    padGroups.clear()
+    for (const label of slotLabels.splice(0)) {
+      parking.remove(label)
+      label.geometry.dispose()
+      label.material.map?.dispose()
+      label.material.dispose()
+    }
+    const width = Math.min(1.22, dockSpacing(totalSlots) - .12)
+    const pieces: T.Mesh[] = []
+    state.berths.forEach((slot, index) => {
+      const locked = slot === 'locked'
+      const x = dockX(index, totalSlots)
+      pieces.push(box(width, .045, 2.42, locked ? '#75623e' : '#273b4b', x, .005, berthZ, .10))
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 5; i++) pieces.push(roadDash(x + side * width / 2, berthZ - .88 + i * .44, .045, .23, locked ? '#ffce78' : '#abdacb'))
+      }
+      if (locked) {
+        for (let i = -3; i <= 3; i++) {
+          const stripe = roadDash(x, berthZ + i * .29, width * .76, .046, '#a7854a')
+          stripe.rotation.y = -.36
+          pieces.push(stripe)
+        }
+      } else {
+        const mark = groundLabel(String(index + 1).padStart(2, '0'), .66, .32, '#b6e2d1')
+        mark.position.set(x, .033, berthZ + .78)
+        parking.add(mark)
+        slotLabels.push(mark)
+      }
+    })
+    const pads = batchMesh(pieces, parkingSurface)
+    pads.receiveShadow = true
+    padGroups.add(pads)
+  }
+
+  function sync(level: Level, state: State, resetCrowd = false) {
     if (level !== currentLevel) {
       currentLevel = level
       for (const bus of buses.values()) bus.dispose()
@@ -210,26 +351,9 @@ export function createScene(canvas: HTMLCanvasElement) {
         buses.set(vehicle.id, model)
         fleet.add(model.appearance)
       }
-      parking.clear()
-      for (const label of slotLabels.splice(0)) {
-        label.geometry.dispose()
-        label.material.map?.dispose()
-        label.material.dispose()
-      }
-      for (let index = 0; index < level.berths; index++) {
-        const x = dockX(index, level.berths)
-        const pad = box(1.22, .045, 2.42, '#314452', x, .005, berthZ, .12)
-        pad.receiveShadow = true
-        parking.add(pad)
-        for (const side of [-1, 1]) {
-          for (let i = 0; i < 5; i++) parking.add(roadDash(x + side * .61, berthZ - .88 + i * .44, .045, .23, '#a9d7c1'))
-        }
-        const mark = groundLabel(String(index + 1).padStart(2, '0'), .66, .32, '#bddac8')
-        mark.position.set(x, .031, berthZ + .78)
-        parking.add(mark)
-        slotLabels.push(mark)
-      }
+      resetCrowd = true
     }
+    syncBerths(state)
     for (const vehicle of level.vehicles) {
       const model = buses.get(vehicle.id)!
       const bus = model.appearance
@@ -241,26 +365,35 @@ export function createScene(canvas: HTMLCanvasElement) {
         model.setRemaining(vehicle.seats)
         continue
       }
-      const slot = state.berths.findIndex(entry => entry?.id === vehicle.id)
+      const slot = state.berths.findIndex(entry => entry && entry !== 'locked' && entry.id === vehicle.id)
       bus.visible = slot !== -1
-      if (slot !== -1) {
-        bus.position.set(dockX(slot, level.berths), 0, berthZ)
+      const parked = state.berths[slot]
+      if (parked && parked !== 'locked') {
+        bus.position.set(dockX(slot, totalSlots), 0, berthZ)
         bus.rotation.y = 0
-        model.setRemaining(state.berths[slot]!.remaining)
+        model.setRemaining(parked.remaining)
       }
     }
-    crowd.clear()
-    fx.clear()
-    riders.length = 0
-    currentQueue = level.queue
-    cursor = state.cursor
-    fillCrowd(currentQueue.length - cursor)
+    if (cursor !== state.cursor || resetCrowd) {
+      crowd.clear()
+      riders.length = 0
+      cursor = state.cursor
+      fillCrowd(cursor, resetCrowd)
+    }
     paint()
   }
 
   function screenPoint(position: T.Vector3) {
     const { x, y } = position.clone().project(camera)
     return { x: (x + 1) * 50, y: (1 - y) * 50 }
+  }
+
+  function berthRect(slot: number, total: number) {
+    const x = dockX(slot, total)
+    const half = Math.min(.61, dockSpacing(total) / 2 - .06)
+    const top = screenPoint(new T.Vector3(x - half, .04, berthZ - 1.18))
+    const bottom = screenPoint(new T.Vector3(x + half, .04, berthZ + 1.18))
+    return { left: top.x, top: top.y, width: bottom.x - top.x, height: bottom.y - top.y }
   }
 
   function hitRect(vehicle: Vehicle) {
@@ -316,7 +449,7 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   async function enter(vehicle: Vehicle, slot: number, reduced: boolean) {
     const bus = buses.get(vehicle.id)!.appearance
-    const target = new T.Vector3(dockX(slot, currentLevel.berths), 0, berthZ)
+    const target = new T.Vector3(dockX(slot, totalSlots), 0, berthZ)
     if (reduced) {
       bus.position.copy(target)
       bus.rotation.y = 0
@@ -337,7 +470,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       false, 'centripetal',
     )
     const dust = dustTrail('#e2ffe5', 9)
-    await tween(365, time => {
+    await animate(365, time => {
       const t = time < .52 ? (time / .52) ** 1.5 : (time - .52) / .48
       if (time < .52) {
         bus.position.lerpVectors(from, exit, t)
@@ -362,39 +495,43 @@ export function createScene(canvas: HTMLCanvasElement) {
   async function board(id: string, count: number, prior: number, reduced: boolean, onBoard: () => void) {
     const model = buses.get(id)!
     const target = model.appearance.position.clone().add(new T.Vector3(.30, .30, -.36))
+    const previousCursor = cursor
     cursor += count
     const joining = riders.splice(0, count)
-    const source = joining.map(rider => rider.position.clone())
-    const time = reduced ? 0 : 200 + (count - 1) * 32
+    const from = joining.map(rider => rider.body.position.clone())
+    fillCrowd(previousCursor)
+    const startingDistances = riders.map(rider => rider.distance)
+    const duration = reduced ? 0 : 235 + (count - 1) * 33
     let completed = 0
-    await tween(time, t => {
-      const step = time * t
-      for (let index = 0; index < joining.length; index++) {
-        const p = reduced ? 1 : Math.min(1, Math.max(0, (step - index * 32) / 200))
-        if (p >= 1) {
-          if (joining[index].visible) {
-            joining[index].visible = false
-            completed++
-            model.setRemaining(prior - completed)
+    await animate(duration, t => {
+      const elapsed = duration * t
+      for (const [index, rider] of joining.entries()) {
+        const person = rider.body
+        const progress = reduced ? 1 : Math.min(1, Math.max(0, (elapsed - index * 33) / 235))
+        if (progress >= 1) {
+          if (person.visible) {
+            person.visible = false
+            model.setRemaining(prior - ++completed)
             onBoard()
           }
         } else {
-          joining[index].position.lerpVectors(source[index], target, eased(p))
-          joining[index].position.y += Math.sin(p * Math.PI) * .46
-          joining[index].rotation.y = mix(Math.PI, Math.PI * 1.28, p)
-          joining[index].scale.setScalar(1 - p * .22)
+          person.position.lerpVectors(from[index], target, eased(progress))
+          person.position.y += Math.sin(progress * Math.PI) * .37 + Math.abs(Math.sin(elapsed * .055 + index)) * .06
+          person.rotation.y = Math.atan2(from[index].x - target.x, from[index].z - target.z)
+          person.rotation.z = Math.sin(elapsed * .028 + index) * .17
+          person.scale.setScalar(1 - progress * .21)
         }
       }
-      riders.forEach((person, index) => {
-        person.position.lerpVectors(trackPosition(index + count), trackPosition(index), eased(t))
-        person.position.y = Math.abs(Math.sin(t * Math.PI * 3 + index * .7)) * .035
+      riders.forEach((rider, index) => {
+        const end = queueDistance(rider.index, cursor)
+        placeRider(rider, mix(startingDistances[index], end, eased(t)))
+        rider.body.position.y += Math.abs(Math.sin(elapsed * .025 + index * .62)) * .068
       })
-      if (!reduced) paint()
+      if (!reduced) paint(false)
     })
-    crowd.remove(...joining)
-    fillCrowd(currentQueue.length - cursor)
+    crowd.remove(...joining.map(rider => rider.body))
     model.setRemaining(prior - count)
-    if (!reduced) paint()
+    if (!reduced) paint(false)
   }
 
   async function depart(id: string, reduced: boolean) {
@@ -413,7 +550,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     fx.add(ring)
     const color = currentLevel.vehicles.find(vehicle => vehicle.id === id)!.color
     const dots = dustTrail(palette[color].light, 11)
-    await tween(320, t => {
+    await animate(320, t => {
       ring.scale.setScalar(.70 + 1.75 * t)
       ring.material.opacity = (1 - t) ** 1.3
       const progress = Math.max(0, (t - .14) / .86) ** 1.44
@@ -436,7 +573,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const bus = buses.get(vehicle.id)!.appearance
     const from = yardPoint(vehicle)
     const [dx, dz] = directions[vehicle.facing]
-    await tween(reduced ? 0 : 157, t => {
+    await animate(reduced ? 0 : 157, t => {
       const bob = Math.sin(Math.PI * t) * .19
       bus.position.set(from.x + dx * bob, Math.sin(Math.PI * t) * .06, from.z + dz * bob)
       paint()
@@ -445,7 +582,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     paint()
   }
 
-  return { resize, sync, hitRect, enter, board, depart, bump }
+  return { resize, sync, setReducedMotion, hitRect, berthRect, enter, board, depart, bump }
 }
 
 export type GameScene = ReturnType<typeof createScene>

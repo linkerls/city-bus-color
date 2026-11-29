@@ -4,7 +4,7 @@ import { palette } from './models'
 import { createScene, type GameScene } from './scene'
 import { exportEvents, readLocal, record, writeLocal } from './local'
 import { setAudioPreferences, sound, unlockAudio } from './audio'
-import { columns, footprint, initialState, obstruction, outcome, prepareDispatch, rows, type Level, type State, type Vehicle } from './rules'
+import { columns, footprint, initialState, obstruction, outcome, prepareDispatch, rows, unlockBerth, type Level, type State, type Vehicle } from './rules'
 
 const levels = data as Level[]
 const arrows = { N: '↑', E: '→', S: '↓', W: '←' }
@@ -19,6 +19,8 @@ const icons = {
   restart: '<path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6"/>',
   rider: '<circle cx="12" cy="7" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1z"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/>',
+  paw: '<ellipse cx="5" cy="9" rx="1.65" ry="2.2"/><ellipse cx="10" cy="5" rx="1.6" ry="2.2"/><ellipse cx="15" cy="5" rx="1.6" ry="2.2"/><ellipse cx="20" cy="9" rx="1.65" ry="2.2"/><path d="M6 17c0-2 2.1-3 3.4-4.3 1.8-1.8 4.9-1.8 6.5.2 1.3 1.5 3.1 2.1 3.1 4.2 0 2.8-2.7 3.6-5 2.2-1-.6-2-.6-3.1.1C8.8 20.6 6 19.7 6 17Z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 2.3m0 3h.01"/>',
 }
 function icon(name: keyof typeof icons) {
@@ -47,10 +49,12 @@ document.querySelector('#app')!.innerHTML = `
     <section id="game" class="game-board" aria-label="接驳站和车场">
       <canvas id="board" aria-hidden="true"></canvas>
       <div id="flat-station" aria-hidden="true" hidden></div>
+      <div id="berth-buttons" class="berth-buttons" aria-label="待解锁车位"></div>
       <div id="vehicles" class="vehicle-buttons" aria-label="车场车辆"></div>
       <span id="scene-banner" class="scene-banner" aria-hidden="true" hidden></span>
       <div id="board-summary" class="sr-only"></div>
     </section>
+    <div class="console-tools">
     <p id="status" aria-live="polite"></p>
     <nav class="board-tools" aria-label="棋局操作">
       <button type="button" id="undo">${icon('undo')}撤销</button>
@@ -58,11 +62,12 @@ document.querySelector('#app')!.innerHTML = `
       <button type="button" id="help">${icon('help')}玩法</button>
       <button type="button" id="terminal-action" class="primary" hidden></button>
     </nav>
+    </div>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-card">
       <div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close-dialog" aria-label="关闭">${icon('close')}</button></div>
-      <div id="dialog-body"></div>
+      <div id="dialog-body" tabindex="-1"></div>
     </div>
   </dialog>
 `
@@ -84,7 +89,7 @@ const savedUnlock = readLocal('arcade-unlocked', 1)
 let unlocked = Number.isInteger(savedUnlock) ? Math.max(1, Math.min(levels.length, savedUnlock)) : 1
 const savedLevel = readLocal('arcade-level', 1)
 let level = levels[(savedLevel >= 1 && savedLevel <= unlocked ? savedLevel : 1) - 1] ?? levels[0]
-let state = initialState(level)
+let state = initialState(level, true)
 let history: State[] = []
 let status = outcome(level, state)
 let muted = readLocal<boolean>('muted', false) === true
@@ -96,6 +101,8 @@ let reduced = readLocal('reducedMotion', matchMedia('(prefers-reduced-motion: re
 let active: string | null = null
 let pending: string | null = null
 let bannerTimer: number | undefined
+let unlockTimer: number | undefined
+let unlockRequest: { slot: number; end: number } | undefined
 const dialog = el<HTMLDialogElement>('dialog')
 const dialogBody = el('dialog-body')
 const buttons = el('vehicles')
@@ -130,11 +137,17 @@ function banner(text: string, type: 'good' | 'bad') {
   bannerTimer = window.setTimeout(() => { overlay.hidden = true }, 920)
 }
 
+function flatBerthRect(slot: number, total: number) {
+  const stride = 92 / total
+  return { left: 4 + stride * slot + .6, top: 32.2, width: stride - 1.2, height: 10.1 }
+}
+
 function renderHud(cursor = state.cursor, slots = state.berths) {
   el('riders-left').textContent = String(level.queue.length - cursor)
   const free = slots.filter(slot => slot === null).length
-  el('free-spots').textContent = `${free}/${level.berths}`
-  el('free-spots').parentElement!.parentElement!.classList.toggle('warning', free === 1)
+  const open = slots.filter(slot => slot !== 'locked').length
+  el('free-spots').textContent = `${free}/${open}`
+  el('free-spots').closest('.hud-card')!.classList.toggle('warning', free <= 1)
   const next = level.queue[cursor]
   const chip = el('queue-head')
   chip.hidden = !next
@@ -147,18 +160,44 @@ function renderHud(cursor = state.cursor, slots = state.berths) {
     chip.setAttribute('aria-label', chip.title)
   }
   el('spots').innerHTML = slots.map((slot, index) => {
+    if (slot === 'locked') return `<span class="spot-locked" title="泊位 ${index + 1} 待解锁"></span>`
     const bus = level.vehicles.find(item => item.id === slot?.id)
     return bus
       ? `<span style="--chip:${palette[bus.color].body}" title="泊位 ${index + 1}：${palette[bus.color].name}车余 ${slot!.remaining} 座">${slot!.remaining}</span>`
       : `<span title="泊位 ${index + 1} 空置"></span>`
   }).join('')
   if (!scene) {
-    el('flat-station').innerHTML = `<div class="flat-queue">${level.queue.slice(cursor, cursor + 30).map(color => `<i style="--chip:${palette[color].body}">${palette[color].icon}</i>`).join('')}</div>
-      <div class="flat-dock">${slots.map(slot => {
+    const waiting = level.queue.slice(cursor, cursor + 30)
+    const lanes = [0, 1].map(side => `<div>${waiting.map((color, index) =>
+      (cursor + index) % 2 === side ? `<i${index === 0 ? ' class="next-rider"' : ''} style="--chip:${palette[color].body};--stride:${index * -.09}s">${palette[color].icon}</i>` : ''
+    ).join('')}</div>`).join('')
+    el('flat-station').innerHTML = `<div class="flat-queue">${lanes}</div>
+      <div class="flat-dock">${slots.map((slot, index) => {
+        if (slot === 'locked') return ''
         const bus = level.vehicles.find(item => item.id === slot?.id)
-        return bus ? `<b style="--chip:${palette[bus.color].body}">${palette[bus.color].icon} ${slot!.remaining}</b>` : '<b>·</b>'
+        const { left, top, width, height } = flatBerthRect(index, slots.length)
+        return `<b style="left:${left}%;top:${top}%;width:${width}%;height:${height}%;${bus ? `--chip:${palette[bus.color].body}` : ''}">${bus ? `${palette[bus.color].icon} ${slot!.remaining}` : '·'}</b>`
       }).join('')}</div>`
   }
+}
+
+function renderBerthButtons() {
+  const overlay = el('berth-buttons')
+  overlay.replaceChildren()
+  if (status === 'won') return
+  state.berths.forEach((slot, index) => {
+    if (slot !== 'locked') return
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'berth-hit'
+    button.dataset.berth = String(index)
+    button.setAttribute('aria-label', `解锁 ${index + 1} 号车位`)
+    button.innerHTML = `${icon('lock')}<span>解锁</span>`
+    const rect = scene?.berthRect(index, state.berths.length) ?? flatBerthRect(index, state.berths.length)
+    Object.assign(button.style, { left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` })
+    button.onclick = () => startUnlock(index)
+    overlay.append(button)
+  })
 }
 
 function flatRect(vehicle: Vehicle) {
@@ -205,12 +244,14 @@ function renderButtons() {
 }
 
 function controls() {
-  el<HTMLButtonElement>('undo').disabled = !history.length || !!active
-  el<HTMLButtonElement>('restart').disabled = !!active
-  el<HTMLButtonElement>('levels').disabled = !!active
+  const busy = !!active || !!unlockRequest
+  el('berth-buttons').querySelectorAll('button').forEach(button => { button.disabled = busy })
+  el<HTMLButtonElement>('undo').disabled = !history.length || busy
+  el<HTMLButtonElement>('restart').disabled = busy
+  el<HTMLButtonElement>('levels').disabled = busy
   const terminal = el('terminal-action')
   terminal.hidden = status === 'playing'
-  terminal.textContent = status === 'blocked' ? '撤销一步' : level.id < levels.length ? '下一关' : '选择关卡'
+  terminal.textContent = status === 'blocked' ? state.berths.includes('locked') ? '加开车位' : '撤销一步' : level.id < levels.length ? '下一关' : '选择关卡'
 }
 
 function render() {
@@ -218,19 +259,20 @@ function render() {
   el('level-number').textContent = `第 ${String(level.id).padStart(2, '0')} 关 / ${levels.length}`
   renderHud()
   renderButtons()
+  renderBerthButtons()
   renderSound()
   controls()
 }
 
 function begin(id: number) {
-  if (active) return
+  if (active || unlockRequest) return
   dialog.close()
   level = levels[id - 1]
-  state = initialState(level)
+  state = initialState(level, true)
   status = 'playing'
   history = []
   pending = null
-  scene?.sync(level, state)
+  scene?.sync(level, state, true)
   render()
   message(level.tip)
   banner('', 'good')
@@ -239,7 +281,7 @@ function begin(id: number) {
 }
 
 function undo() {
-  if (active || !history.length) return
+  if (active || unlockRequest || !history.length) return
   dialog.close()
   state = history.pop()!
   status = outcome(level, state)
@@ -252,13 +294,13 @@ function undo() {
 }
 
 function restart() {
-  if (active) return
+  if (active || unlockRequest) return
   record('restart', level.id)
   begin(level.id)
 }
 
 async function launch(id: string) {
-  if (status !== 'playing') return
+  if (status !== 'playing' || unlockRequest) return
   if (active) {
     if (id !== active) {
       pending = id
@@ -302,7 +344,8 @@ async function launch(id: string) {
   let departures = 0
   for (const stop of plan.stops) {
     if (stop.kind === 'board') {
-      const riderBus = visibleSlots[stop.slot]!
+      const riderBus = visibleSlots[stop.slot]
+      if (!riderBus || riderBus === 'locked') throw new Error('Boarding requires a parked vehicle')
       let played = 0
       const tick = () => {
         played++
@@ -366,6 +409,53 @@ function openDialog(title: string, html: string) {
   if (!dialog.open) dialog.showModal()
 }
 
+function startUnlock(slot: number) {
+  if (active || unlockRequest || status === 'won' || state.berths[slot] !== 'locked') return
+  unlockRequest = { slot, end: performance.now() + 5000 }
+  controls()
+  dialog.classList.add('unlock-dialog')
+  el('close-dialog').hidden = true
+  openDialog('加开一个车位', `<div class="unlock-content">
+    <div class="unlock-paw">${icon('paw')}</div>
+    <p>请默念求求汪汪给我开通车位</p>
+    <progress id="unlock-progress" max="5000" value="0" aria-label="车位解锁进度"></progress>
+    <p class="unlock-time"><span id="unlock-seconds">5</span> 秒后自动开通</p>
+  </div>`)
+  dialogBody.focus({ preventScroll: true })
+  updateUnlock()
+}
+
+function updateUnlock() {
+  if (!unlockRequest) return
+  window.clearTimeout(unlockTimer)
+  const remaining = unlockRequest.end - performance.now()
+  if (remaining > 0) {
+    el<HTMLProgressElement>('unlock-progress').value = 5000 - remaining
+    el('unlock-seconds').textContent = String(Math.ceil(remaining / 1000))
+    unlockTimer = window.setTimeout(updateUnlock, Math.min(remaining, 70))
+    return
+  }
+  const { slot } = unlockRequest
+  unlockRequest = undefined
+  state = unlockBerth(state, slot)
+  history = history.map(snapshot => unlockBerth(snapshot, slot))
+  status = outcome(level, state)
+  dialog.classList.remove('unlock-dialog')
+  el('close-dialog').hidden = false
+  dialog.close()
+  scene?.sync(level, state)
+  render()
+  banner('车位开通！', 'good')
+  message(`${slot + 1} 号车位已开通，本局可继续发车。`)
+  record('berth_unlocked', level.id, { slot })
+}
+dialog.addEventListener('cancel', event => {
+  if (unlockRequest) event.preventDefault()
+})
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && unlockRequest) updateUnlock()
+})
+
 function showLevels() {
   if (active) return
   openDialog('选择关卡', `<div class="level-grid">${levels.map(item => `
@@ -383,7 +473,14 @@ function showLevels() {
 
 function showResult() {
   if (status === 'blocked') {
-    openDialog('泊位堵住了', '<p>队首乘客还在等车。撤销一步，试试先派另一辆。</p><div class="dialog-actions"><button type="button" id="result-undo" class="primary">撤销一步</button><button type="button" id="result-restart" class="secondary">重新开始</button></div>')
+    const slot = state.berths.indexOf('locked')
+    openDialog('泊位堵住了', `<p>队首乘客还在等车。${slot >= 0 ? '可以加开一个车位，让下一辆车进站。' : '撤销一步，试试先派另一辆车。'}</p>
+      <div class="dialog-actions">
+        ${slot >= 0 ? '<button type="button" id="result-unlock" class="primary">加开车位</button>' : ''}
+        <button type="button" id="result-undo" class="${slot >= 0 ? 'secondary' : 'primary'}">撤销一步</button>
+        <button type="button" id="result-restart" class="secondary">重新开始</button>
+      </div>`)
+    if (slot >= 0) el('result-unlock').onclick = () => startUnlock(slot)
     el('result-undo').onclick = undo
     el('result-restart').onclick = restart
     return
@@ -396,7 +493,11 @@ function showResult() {
 }
 
 el('terminal-action').onclick = () => {
-  if (status === 'blocked') undo()
+  if (status === 'blocked') {
+    const slot = state.berths.indexOf('locked')
+    if (slot >= 0) startUnlock(slot)
+    else undo()
+  }
   else if (level.id < levels.length) begin(level.id + 1)
   else showLevels()
 }
@@ -427,22 +528,28 @@ el('settings').onclick = () => {
   el<HTMLInputElement>('setting-motion').onchange = event => {
     reduced = (event.target as HTMLInputElement).checked
     writeLocal('reducedMotion', reduced)
+    document.documentElement.dataset.reducedMotion = String(reduced)
+    scene?.setReducedMotion(reduced)
   }
   el('export').onclick = exportEvents
 }
 el('help').onclick = () => openDialog('怎么玩', `<ol class="help-list">
   <li>点车立即发车。车沿箭头直走，遇到挡路的车就要等它先离开。</li>
   <li>车会自动停进第一个空泊位。队首乘客只上同色车，车满就开走。</li>
-  <li>没满的车会占着泊位。泊位全满而队首没车可上时，可以撤销或重开。</li>
+  <li>没满的车会占着泊位。点带锁的车位，等五秒可为本局加开，也可以撤销或重开。</li>
 </ol>`)
-el('close-dialog').onclick = () => dialog.close()
+el('close-dialog').onclick = () => { if (!unlockRequest) dialog.close() }
 
+document.documentElement.dataset.reducedMotion = String(reduced)
 if (scene) {
   scene.resize()
+  scene.setReducedMotion(reduced)
   canvas.addEventListener('webglcontextrestored', () => scene?.resize())
   new ResizeObserver(() => {
     scene?.resize()
     renderButtons()
+    renderBerthButtons()
+    controls()
   }).observe(canvas)
 }
 begin(level.id)

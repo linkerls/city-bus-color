@@ -17,15 +17,25 @@ export type Level = {
   solution: string[]
 }
 export type Parked = { id: string; remaining: number }
-export type State = { yard: string[]; cursor: number; berths: (Parked | null)[] }
+export type Berth = Parked | 'locked' | null
+export type State = { yard: string[]; cursor: number; berths: Berth[] }
 export type Stop = { kind: 'board'; slot: number; count: number; color: Color; remaining: number }
   | { kind: 'depart'; slot: number; id: string }
 
 export type Dispatch = { id: string; slot: number; stops: Stop[]; state: State }
 export type Attempt = { ok: true; dispatch: Dispatch } | { ok: false; reason: 'blocked' | 'full' | 'gone'; blocker?: string }
 
-export function initialState(level: Level): State {
-  return { yard: level.vehicles.map(vehicle => vehicle.id), cursor: 0, berths: Array.from({ length: level.berths }, () => null) }
+export function initialState(level: Level, withBonusBerths = false): State {
+  const berths = Array<Berth>(level.berths).fill(null)
+  if (withBonusBerths) berths.push(...Array<Berth>(level.id < 8 ? 1 : 2).fill('locked'))
+  return { yard: level.vehicles.map(vehicle => vehicle.id), cursor: 0, berths }
+}
+
+export function unlockBerth(state: State, slot: number): State {
+  if (state.berths[slot] !== 'locked') return state
+  const berths = [...state.berths]
+  berths[slot] = null
+  return { ...state, berths }
 }
 
 export function footprint(vehicle: Vehicle): [number, number][] {
@@ -62,9 +72,10 @@ export function prepareDispatch(level: Level, state: State, id: string): Attempt
   let cursor = state.cursor
   while (cursor < level.queue.length) {
     const color = level.queue[cursor]
-    const next = berths.findIndex(entry => entry && level.vehicles.find(item => item.id === entry.id)!.color === color)
+    const next = berths.findIndex(entry => entry && entry !== 'locked' && level.vehicles.find(item => item.id === entry.id)!.color === color)
     if (next === -1) break
-    const entry = berths[next]!
+    const entry = berths[next]
+    if (!entry || entry === 'locked') break
     let remaining = entry.remaining
     while (remaining > 0 && level.queue[cursor] === color) {
       remaining--
@@ -83,7 +94,7 @@ export function prepareDispatch(level: Level, state: State, id: string): Attempt
 }
 
 export function outcome(level: Level, state: State): 'playing' | 'won' | 'blocked' {
-  if (!state.yard.length && state.cursor === level.queue.length && state.berths.every(entry => entry === null)) return 'won'
+  if (!state.yard.length && state.cursor === level.queue.length && state.berths.every(entry => entry === null || entry === 'locked')) return 'won'
   if (state.berths.every(Boolean)) return 'blocked'
   if (!level.vehicles.some(item => state.yard.includes(item.id) && !obstruction(level, state, item))) return 'blocked'
   return 'playing'
